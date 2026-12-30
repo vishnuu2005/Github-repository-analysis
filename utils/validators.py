@@ -1,0 +1,62 @@
+"""Input validation helpers for GitHub usernames, repositories, and dates."""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+
+_GITHUB_USERNAME_RE = re.compile(r"^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$")
+_GITHUB_REPO_RE = re.compile(r"^[a-zA-Z0-9._-]{1,100}$")
+
+
+def validate_github_username(username: str) -> tuple[bool, str]:
+    """Validate a GitHub username against GitHub's naming rules.
+
+    Returns:
+        Tuple of (is_valid, normalized_username_or_error_message).
+    """
+    if not isinstance(username, str):
+        return False, "Username must be a text string."
+    cleaned = username.strip()
+    if not cleaned:
+        return False, "Please enter a GitHub username."
+    if cleaned.startswith("@"):
+        cleaned = cleaned[1:].strip()
+    if len(cleaned) > 39:
+        return False, "GitHub usernames cannot exceed 39 characters."
+    if not _GITHUB_USERNAME_RE.match(cleaned):
+        return (
+            False,
+            "Invalid GitHub username. Use only alphanumeric characters or single hyphens "
+            "(cannot start or end with a hyphen).",
+        )
+    return True, cleaned
+
+
+def validate_repo_name(repo_name: str) -> tuple[bool, str]:
+    """Validate a GitHub repository name."""
+    if not isinstance(repo_name, str):
+        return False, "Repository name must be a string."
+    cleaned = repo_name.strip()
+    if not cleaned or cleaned in {".", ".."}:
+        return False, "Invalid repository name."
+    if not _GITHUB_REPO_RE.match(cleaned):
+        return False, "Repository name contains unsupported characters."
+    return True, cleaned
+
+
+def validate_date_range(start_date: date | None, end_date: date | None) -> tuple[bool, str]:
+    """Validate that start_date is not after end_date."""
+    if start_date and end_date and start_date > end_date:
+        return False, "Start date cannot be after end date."
+    return True, ""
+
+
+def parse_iso_datetime(value: str | None) -> datetime | None:
+    """Safely parse an ISO-8601 timestamp from the GitHub API."""
+    if not value or not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
