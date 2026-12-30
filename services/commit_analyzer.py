@@ -1,0 +1,147 @@
+"""Commit analytics service for RepoPulse."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pandas as pd
+
+from services.github_api import PaginatedResult
+from utils.validators import parse_iso_datetime
+
+
+def build_commit_dataframe(
+    repo_details: dict[str, dict[str, Any]],
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Build a deduplicated commit DataFrame and metadata about completeness.
+
+    Deduplicates commits by (repo_name, sha) so branch/page overlaps never double-count.
+    """
+    rows: list[dict[str, Any]] = []
+    seen_keys: set[tuple[str, str]] = set()
+    truncated_repos: list[str] = []
+    unavailable_repos: list[str] = []
+    empty_repos: list[str] = []
+
+    for repo_name, detail in repo_details.items():
+        commits_res: PaginatedResult | dict[str, Any] = detail.get("commits")
+        if isinstance(commits_res, dict):
+            commits_res = PaginatedResult(**commits_res)
+
+        if not commits_res or not commits_res.available:
+            unavailable_repos.append(repo_name)
+            continue
+        if commits_res.empty:
+            empty_repos.append(repo_name)
+        if commits_res.truncated:
+            truncated_repos.append(repo_name)
+
+        for item in commits_res.items:
+            sha = item.get("sha")
+            if not sha or (repo_name, sha) in seen_keys:
+                continue
+            seen_keys.add((repo_name, sha))
+
+            commit_info = item.get("commit", {}) or {}
+            author_info = commit_info.get("author", {}) or {}
+            gh_author = item.get("author") or {}
+            dt = parse_iso_datetime(author_info.get("date"))
+            if dt is None:
+                continue
+
+            contributor = gh_author.get("login") or author_info.get("name") or "Unknown"
+            message = (commit_info.get("message") or "").splitlines()[0][:120]
+
+            rows.append(
+                {
+                    "repo": repo_name,
+                    "sha": sha,
+                    "contributor": contributor,
+                    "date_utc": dt,
+                    "date": dt.date(),
+                    "week": dt.strftime("%Y-W%W"),
+                    "month": dt.strftime("%Y-%m"),
+                    "weekday": dt.strftime("%A"),
+                    "weekday_num": dt.weekday(),
+                    "hour": dt.hour,
+                    "message": message,
+                }
+            )
+
+    df = pd.DataFrame(rows)
+    if not df.empty:
+        df = df.sort_values("date_utc", ascending=False).reset_index(drop=True)
+
+    metadata = {
+        "total_commits": len(df),
+        "truncated_repos": truncated_repos,
+        "unavailable_repos": unavailable_repos,
+        "empty_repos": empty_repos,
+        "is_complete_history": len(truncated_repos) == 0 and len(unavailable_repos) == 0,
+    }
+    return df, metadata
+
+
+def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
+    """Compute commit trends, active days, contributor & repo breakdowns."""
+    if df.empty:
+        return {
+            "total_commits": 0,
+            "unique_contributors": 0,
+            "active_days": 0,
+            "most_active_day": None,
+            "most_active_weekday": None,
+            "avg_commits_per_active_day": 0.0,
+            "daily": pd.DataFrame(columns=["date", "commits"]),
+            "weekly": pd.DataFrame(columns=["week", "commits"]),
+            "monthly": pd.DataFrame(columns=["month", "commits"]),
+            "by_repo": pd.DataFrame(columns=["repo", "commits"]),
+            "by_contributor": pd.DataFrame(columns=["contributor", "commits"]),
+            "heatmap": pd.DataFrame(),
+        }
+
+    daily = df.groupby("date", as_index=False).size().rename(columns={"size": "commits"}).sort_values("date")
+    weekly = df.groupby("week", as_index=False).size().rename(columns={"size": "commits"}).sort_values("week")
+    monthly = df.groupby("month", as_index=False).size().rename(columns={"size": "commits"}).sort_values("month")
+    by_repo = (
+        df.groupby("repo", as_index=False)
+        .size()
+        .rename(columns={"size": "commits"})
+        .sort_values("commits", ascending=False)
+    )
+    by_contributor = (
+        df.groupby("contributor", as_index=False)
+        .size()
+        .rename(columns={"size": "commits"})
+        .sort_values("commits", ascending=False)
+    )
+
+    weekday_order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    heatmap = (
+        df.groupby(["weekday", "hour"])
+        .size()
+        .unstack(fill_value=0)
+        .reindex(index=weekday_order, fill_value=0)
+    )
+    for h in range(24):
+        if h not in heatmap.columns:
+            heatmap[h] = 0
+    heatmap = heatmap[sorted(heatmap.columns)]
+
+    top_day_row = daily.sort_values("commits", ascending=False).iloc[0]
+    weekday_counts = df["weekday"].value_counts()
+
+    return {
+        "total_commits": int(len(df)),
+        "unique_contributors": int(df["contributor"].nunique()),
+        "active_days": int(len(daily)),
+        "most_active_day": f"{top_day_row['date']} ({int(top_day_row['commits'])} commits)",
+        "most_active_weekday": str(weekday_counts.index[0]) if not weekday_counts.empty else None,
+        "avg_commits_per_active_day": round(len(df) / max(len(daily), 1), 2),
+        "daily": daily,
+        "weekly": weekly,
+        "monthly": monthly,
+        "by_repo": by_repo,
+        "by_contributor": by_contributor,
+        "heatmap": heatmap,
+    }
