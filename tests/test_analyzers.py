@@ -1,0 +1,130 @@
+"""Tests for commit, PR, language, and repository health analyzers."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from services.commit_analyzer import build_commit_dataframe, summarize_commits
+from services.github_api import PaginatedResult
+from services.health_analyzer import assess_repository_health
+from services.language_analyzer import analyze_languages
+from services.pr_analyzer import build_pr_dataframe, summarize_prs
+
+
+def test_commit_deduplication_and_summary():
+    repo_details = {
+        "demo": {
+            "commits": PaginatedResult(
+                items=[
+                    {
+                        "sha": "abc123",
+                        "commit": {"author": {"name": "Alice", "date": "2026-01-10T10:00:00Z"}, "message": "init"},
+                        "author": {"login": "alice"},
+                    },
+                    {
+                        "sha": "abc123",  # Duplicate SHA should be ignored
+                        "commit": {"author": {"name": "Alice", "date": "2026-01-10T10:00:00Z"}, "message": "init"},
+                        "author": {"login": "alice"},
+                    },
+                    {
+                        "sha": "def456",
+                        "commit": {"author": {"name": "Bob", "date": "2026-01-11T14:00:00Z"}, "message": "feat"},
+                        "author": {"login": "bob"},
+                    },
+                ],
+                available=True,
+            )
+        }
+    }
+    df, meta = build_commit_dataframe(repo_details)
+    assert len(df) == 2
+    assert meta["is_complete_history"] is True
+    summary = summarize_commits(df)
+    assert summary["total_commits"] == 2
+    assert summary["unique_contributors"] == 2
+    assert summary["active_days"] == 2
+
+
+def test_pr_statistics_and_merge_rate():
+    repo_details = {
+        "demo": {
+            "pulls": PaginatedResult(
+                items=[
+                    {
+                        "number": 1,
+                        "title": "Merged PR",
+                        "state": "closed",
+                        "created_at": "2026-01-01T00:00:00Z",
+                        "closed_at": "2026-01-01T10:00:00Z",
+                        "merged_at": "2026-01-01T10:00:00Z",
+                        "user": {"login": "alice"},
+                    },
+                    {
+                        "number": 2,
+                        "title": "Closed unmerged PR",
+                        "state": "closed",
+                        "created_at": "2026-01-02T00:00:00Z",
+                        "closed_at": "2026-01-02T05:00:00Z",
+                        "merged_at": None,
+                        "user": {"login": "bob"},
+                    },
+                    {
+                        "number": 3,
+                        "title": "Open PR",
+                        "state": "open",
+                        "created_at": "2026-01-03T00:00:00Z",
+                        "closed_at": None,
+                        "merged_at": None,
+                        "user": {"login": "alice"},
+                    },
+                ],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_pr_dataframe(repo_details)
+    summary = summarize_prs(df)
+    assert summary["total_prs"] == 3
+    assert summary["merged_prs"] == 1
+    assert summary["closed_prs"] == 1
+    assert summary["open_prs"] == 1
+    assert summary["merge_rate_pct"] == 50.0
+    assert summary["avg_time_to_merge_hours"] == 10.0
+
+
+def test_language_analysis():
+    repos = [{"name": "r1", "language": "Python"}, {"name": "r2", "language": "TypeScript"}]
+    details = {
+        "r1": {"languages": {"Python": 8000, "Shell": 2000}},
+        "r2": {"languages": {"TypeScript": 10000}},
+    }
+    res = analyze_languages(repos, details)
+    assert res["total_bytes"] == 20000
+    assert res["language_count"] == 3
+    assert res["top_language"] in {"TypeScript", "Python"}
+
+
+def test_repository_health_scoring_and_unavailable():
+    repo = {
+        "name": "healthy-repo",
+        "description": "A well-maintained project",
+        "homepage": "https://example.com",
+        "license": {"spdx_id": "MIT", "name": "MIT License"},
+        "pushed_at": "2026-01-15T00:00:00Z",
+        "has_issues": True,
+    }
+    detail = {
+        "issues": PaginatedResult(items=[{"state": "closed"}], available=True),
+        "pulls": PaginatedResult(items=[{"state": "closed", "merged_at": "2026-01-10T00:00:00Z"}], available=True),
+        "health_signals": {"available": True, "has_readme": True, "has_tests": True, "has_ci": True},
+    }
+    ref = datetime(2026, 1, 20, tzinfo=timezone.utc)
+    health = assess_repository_health(repo, detail, reference_time=ref)
+    assert health["total_score"] == 100
+    assert health["grade"] == "Excellent"
+    assert health["unavailable_checks"] == []
+
+    # Test unavailable signals
+    detail_unavail = {"issues": PaginatedResult(available=False), "pulls": PaginatedResult(available=False)}
+    health_unavail = assess_repository_health({"name": "partial"}, detail_unavail, reference_time=ref)
+    assert len(health_unavail["unavailable_checks"]) >= 3

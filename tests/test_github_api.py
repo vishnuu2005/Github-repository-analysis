@@ -1,0 +1,165 @@
+"""Tests for GitHub API integration, pagination, rate limits, and empty repos."""
+
+from __future__ import annotations
+
+from unittest.mock import MagicMock
+
+import pytest
+
+from services.github_api import AuthenticationError, GitHubClient, RateLimitError, UserNotFoundError
+
+
+def _mock_response(status_code: int = 200, json_data=None, headers=None, links=None, text: str = ""):
+    resp = MagicMock()
+    resp.status_code = status_code
+    resp.ok = 200 <= status_code < 300
+    resp.headers = headers or {"X-RateLimit-Limit": "60", "X-RateLimit-Remaining": "59", "X-RateLimit-Reset": "1700000000"}
+    resp.links = links or {}
+    resp.text = text
+    resp.json.return_value = json_data
+    return resp
+
+
+def test_get_user_profile_success(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(
+        200,
+        json_data={"login": "octocat", "public_repos": 8, "followers": 100},
+    )
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    profile = client.get_user_profile("octocat", use_cache=False)
+    assert profile["login"] == "octocat"
+    assert profile["public_repos"] == 8
+    assert client.rate_limit.remaining == 59
+
+
+def test_get_user_profile_not_found(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(404, json_data={"message": "Not Found"})
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    with pytest.raises(UserNotFoundError):
+        client.get_user_profile("nonexistent-user-xyz", use_cache=False)
+
+
+def test_rate_limit_error(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(
+        403,
+        headers={"X-RateLimit-Limit": "60", "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1800000000"},
+        text="API rate limit exceeded",
+    )
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    with pytest.raises(RateLimitError) as exc_info:
+        client.get_user_profile("octocat", use_cache=False)
+    assert exc_info.value.reset_timestamp == 1800000000
+
+
+def test_pagination_across_multiple_pages(temp_cache):
+    session = MagicMock()
+    page1 = _mock_response(
+        200,
+        json_data=[{"id": 1, "name": "repo1"}],
+        links={"next": {"url": "https://api.github.com/users/octocat/repos?page=2"}},
+    )
+    page2 = _mock_response(
+        200,
+        json_data=[{"id": 2, "name": "repo2"}],
+        links={},
+    )
+    session.request.side_effect = [page1, page2]
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    result = client.get_user_repos("octocat", max_pages=5, use_cache=False)
+    assert len(result.items) == 2
+    assert result.pages_fetched == 2
+    assert result.truncated is False
+
+
+def test_empty_repository_commits_409(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(409, json_data={"message": "Git Repository is empty."})
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    result = client.get_repo_commits("octocat", "empty-repo", use_cache=False)
+    assert result.available is True
+    assert result.empty is True
+    assert result.items == []
+
+
+def test_issues_exclude_pull_requests(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(
+        200,
+        json_data=[
+            {"number": 1, "title": "Real issue", "state": "open"},
+            {"number": 2, "title": "PR masquerading as issue", "state": "open", "pull_request": {"url": "..."}},
+        ],
+    )
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    result = client.get_repo_issues("octocat", "repo1", use_cache=False)
+    assert len(result.items) == 1
+    assert result.items[0]["number"] == 1
+
+
+def test_authentication_error_401(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(401, json_data={"message": "Bad credentials"})
+    client = GitHubClient(token="ghp_badtoken123", cache=temp_cache, session=session)
+    with pytest.raises(AuthenticationError):
+        client.verify_authentication(use_cache=False)
+
+
+def test_verify_authentication_passes_bearer_header(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(200, json_data={"login": "vishnuu2005", "name": "Vishnu"})
+    client = GitHubClient(token="ghp_validtoken123", cache=temp_cache, session=session)
+    info = client.verify_authentication(use_cache=False)
+    assert info["authenticated"] is True
+    assert info["login"] == "vishnuu2005"
+    called_headers = session.request.call_args.kwargs["headers"]
+    assert called_headers["Authorization"] == "Bearer ghp_validtoken123"
+
+
+def test_secondary_rate_limit_429_retries_with_retry_after(temp_cache, monkeypatch):
+    monkeypatch.setattr("services.github_api.time.sleep", lambda _: None)
+    session = MagicMock()
+    r429 = _mock_response(
+        429,
+        headers={"Retry-After": "1", "X-RateLimit-Limit": "5000", "X-RateLimit-Remaining": "4999"},
+        text="You have exceeded a secondary rate limit",
+    )
+    r200 = _mock_response(200, json_data={"login": "vishnuu2005"})
+    session.request.side_effect = [r429, r200]
+    client = GitHubClient(token="ghp_validtoken123", cache=temp_cache, session=session)
+    profile = client.get_user_profile("vishnuu2005", use_cache=False)
+    assert profile["login"] == "vishnuu2005"
+    assert session.request.call_count == 2
+
+
+def test_independent_core_search_graphql_rate_limits(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(
+        200,
+        json_data={
+            "resources": {
+                "core": {"limit": 5000, "remaining": 4950, "reset": 1800000000},
+                "search": {"limit": 30, "remaining": 29, "reset": 1800000100},
+                "graphql": {"limit": 5000, "remaining": 4999, "reset": 1800000200},
+            }
+        },
+    )
+    client = GitHubClient(token="ghp_validtoken123", cache=temp_cache, session=session)
+    rl = client.get_rate_limit(use_cache=False)
+    assert rl.core.limit == 5000
+    assert rl.core.remaining == 4950
+    assert rl.search.limit == 30
+    assert rl.search.remaining == 29
+    assert rl.graphql.limit == 5000
+    assert rl.graphql.remaining == 4999
+
+
+def test_cache_purges_stale_error_payloads(temp_cache):
+    temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
+    temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})
+    removed = temp_cache.purge_stale_errors()
+    assert removed >= 1
+    assert temp_cache.get("rest", "bad_entry") is None
+    assert temp_cache.get("rest", "good_entry") == {"data": {"login": "octocat"}, "status": 200}
