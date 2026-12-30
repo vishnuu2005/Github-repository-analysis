@@ -1,0 +1,14 @@
+services:
+  repopulse:
+    build: .
+    container_name: repopulse-dashboard
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    volumes:
+      - repopulse_data:/app
+    restart: unless-stopped
+
+volumes:
+  repopulse_data:
