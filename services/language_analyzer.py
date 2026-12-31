@@ -78,3 +78,10 @@ def analyze_languages(
         "language_count": len(summary_df),
         "unavailable_repos": unavailable_repos,
     }
+
+
+def get_primary_language_share_pct(summary_df: pd.DataFrame) -> float:
+    """Return the byte share percentage of the top language."""
+    if summary_df.empty or "share_pct" not in summary_df.columns:
+        return 0.0
+    return float(summary_df.iloc[0]["share_pct"])
