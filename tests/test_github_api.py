@@ -156,6 +156,17 @@ def test_independent_core_search_graphql_rate_limits(temp_cache):
     assert rl.graphql.remaining == 4999
 
 
+def test_empty_size_zero_repo_skips_network_calls(temp_cache):
+    session = MagicMock()
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    details = client.analyze_repositories_concurrently(
+        "octocat", [{"name": "empty-zero", "size": 0}], use_cache=False
+    )
+    assert session.request.call_count == 0
+    assert details["empty-zero"]["commits"].empty is True
+    assert details["empty-zero"]["languages"] == {}
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})
