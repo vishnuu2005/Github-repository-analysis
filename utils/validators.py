@@ -106,3 +106,10 @@ def truncate_text(text: str | None, max_length: int = 80, suffix: str = "...") -
     if len(suffix) >= max_length:
         return cleaned[:max_length]
     return cleaned[: max_length - len(suffix)].rstrip() + suffix
+
+
+def sanitize_filename(name: str, replacement: str = "_") -> str:
+    """Sanitize a string for safe use as a cross-platform filename."""
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', replacement, str(name or "").strip())
+    cleaned = cleaned.strip(". ")
+    return cleaned or "report"
