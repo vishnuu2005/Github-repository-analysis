@@ -724,6 +724,15 @@ class GitHubClient:
         def _fetch_one(repo_obj: dict[str, Any]) -> tuple[str, dict[str, Any]]:
             name = repo_obj["name"]
             repo_owner = repo_obj.get("owner", {}).get("login", owner)
+            if repo_obj.get("size") == 0:
+                return name, {
+                    "languages": {},
+                    "commits": PaginatedResult(items=[], available=True, empty=True),
+                    "pulls": PaginatedResult(items=[], available=True, empty=True),
+                    "issues": PaginatedResult(items=[], available=True, empty=True),
+                    "contributors": PaginatedResult(items=[], available=True, empty=True),
+                    "health_signals": {"available": True, "has_readme": False, "has_tests": False, "has_ci": False},
+                }
             languages = self.get_repo_languages(repo_owner, name, use_cache=use_cache)
             if not include_deep_details:
                 return name, {
