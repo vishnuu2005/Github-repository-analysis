@@ -108,6 +108,14 @@ def chart_pr_status_bar(by_repo: pd.DataFrame, template: str) -> go.Figure:
     return _apply_layout(fig, template, "Pull Requests by Repository & Status")
 
 
+def chart_pr_merge_histogram(pr_df: pd.DataFrame, template: str) -> go.Figure:
+    merged = pr_df.dropna(subset=["time_to_merge_hours"])
+    fig = px.histogram(merged, x="time_to_merge_hours", nbins=20, color_discrete_sequence=["#10B981"])
+    fig.update_xaxes(title="Hours to Merge")
+    fig.update_yaxes(title="Pull Requests")
+    return _apply_layout(fig, template, "Pull Request Time-to-Merge Distribution", height=320)
+
+
 def chart_comparison_grouped(comp_df: pd.DataFrame, metrics: list[str], template: str) -> go.Figure:
     melted = comp_df.melt(id_vars="repo", value_vars=metrics, var_name="metric", value_name="value")
     fig = px.bar(melted, x="repo", y="value", color="metric", barmode="group")

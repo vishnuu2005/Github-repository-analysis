@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from components.charts import chart_pr_status_bar, chart_trend_line
+from components.charts import chart_pr_merge_histogram, chart_pr_status_bar, chart_trend_line
 from components.metrics import get_plotly_template, kpi_card, require_analysis_data
 from services.pr_analyzer import summarize_prs
 
@@ -48,7 +48,9 @@ with c4:
     kpi_card("Merge Rate", mr, "Merged / resolved PRs")
 with c5:
     ttm = f"{summary['avg_time_to_merge_hours']} hrs" if summary["avg_time_to_merge_hours"] is not None else "N/A"
-    kpi_card("Avg Time to Merge", ttm)
+    med = summary.get("median_time_to_merge_hours")
+    sub = f"Median: {med} hrs | Drafts: {summary.get('draft_prs', 0)}" if med is not None else f"Drafts: {summary.get('draft_prs', 0)}"
+    kpi_card("Avg Time to Merge", ttm, sub)
 
 col1, col2 = st.columns(2)
 with col1:
@@ -66,6 +68,9 @@ with col1:
 with col2:
     if not summary["by_repo"].empty:
         st.plotly_chart(chart_pr_status_bar(summary["by_repo"], template), width="stretch")
+
+if not pr_df["time_to_merge_hours"].dropna().empty:
+    st.plotly_chart(chart_pr_merge_histogram(pr_df, template), width="stretch")
 
 st.subheader("Contributor-wise Pull Request Statistics")
 st.dataframe(summary["by_contributor"], width="stretch", hide_index=True)
