@@ -202,3 +202,15 @@ def compute_portfolio_adoption(health_results: list[dict[str, Any]]) -> dict[str
         "tests_pct": round((tests_ok / total) * 100.0, 1),
         "cicd_pct": round((ci_ok / total) * 100.0, 1),
     }
+
+
+def collect_top_recommendations(
+    health_results: list[dict[str, Any]],
+    limit: int = 5,
+) -> list[tuple[str, int]]:
+    """Aggregate and rank the most common repository health recommendations."""
+    counts: dict[str, int] = {}
+    for item in health_results:
+        for sugg in item.get("suggestions") or []:
+            counts[sugg] = counts.get(sugg, 0) + 1
+    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
