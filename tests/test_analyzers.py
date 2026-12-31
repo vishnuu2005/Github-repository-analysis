@@ -359,3 +359,24 @@ def test_commit_heatmap_shape_and_weekday_order():
     assert summary["heatmap"].shape == (7, 24)
     assert list(summary["heatmap"].index)[0] == "Monday"
     assert list(summary["heatmap"].index)[-1] == "Sunday"
+
+
+def test_pr_contributor_stats_and_monthly_trends():
+    details = {
+        "r": {
+            "pulls": PaginatedResult(
+                items=[
+                    {"number": 1, "state": "closed", "created_at": "2026-01-01T00:00:00Z", "merged_at": "2026-01-01T04:00:00Z", "user": {"login": "alice"}},
+                    {"number": 2, "state": "closed", "created_at": "2026-01-05T00:00:00Z", "merged_at": None, "user": {"login": "alice"}},
+                    {"number": 3, "state": "open", "created_at": "2026-02-01T00:00:00Z", "user": {"login": "bob"}},
+                ],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_pr_dataframe(details)
+    summary = summarize_prs(df)
+    alice_row = summary["by_contributor"][summary["by_contributor"]["author"] == "alice"].iloc[0]
+    assert alice_row["total_prs"] == 2
+    assert alice_row["merge_rate_pct"] == 50.0
+    assert len(summary["monthly_trends"]) == 2
