@@ -45,6 +45,7 @@ if c1.button("Apply Session Token"):
     if session_tok.strip():
         st.session_state["session_token"] = session_tok.strip()
         st.session_state.pop("auth_status_fp", None)
+        st.session_state.pop("analysis_bundle", None)
         st.success("Session token applied in memory.")
         st.rerun()
     else:
@@ -52,6 +53,8 @@ if c1.button("Apply Session Token"):
 if c2.button("Clear Session Token"):
     st.session_state.pop("session_token", None)
     st.session_state.pop("auth_status_fp", None)
+    st.session_state.pop("analysis_bundle", None)
+    st.session_state.pop("auth_status", None)
     st.info("Session token cleared.")
     st.rerun()
 
