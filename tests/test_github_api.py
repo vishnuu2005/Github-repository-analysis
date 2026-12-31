@@ -358,3 +358,8 @@ def test_skip_fork_deep_details_saves_api_calls(temp_cache):
     assert session.request.call_count == 1
     assert details["forked-lib"]["languages"] == {"Python": 100}
     assert details["forked-lib"]["commits"].available is False
+
+
+def test_github_client_context_manager_closes_owned_session(temp_cache):
+    with GitHubClient(token=None, cache=temp_cache) as client:
+        assert client._owns_session is True

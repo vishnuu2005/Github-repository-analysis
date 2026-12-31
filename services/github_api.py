@@ -168,6 +168,18 @@ class GitHubClient:
         self.api_requests_made: int = 0
         self.cache_hits: int = 0
         self._stats_lock = threading.Lock()
+        self._owns_session = session is None
+
+    def close(self) -> None:
+        """Close owned HTTP session resources."""
+        if self._owns_session and hasattr(self.session, "close"):
+            self.session.close()
+
+    def __enter__(self) -> GitHubClient:
+        return self
+
+    def __exit__(self, *args: Any) -> None:
+        self.close()
 
     @staticmethod
     def _parse_retry_after(retry_after: str | None, attempt: int) -> float:
