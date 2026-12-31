@@ -300,3 +300,15 @@ class SQLiteCache:
                 (now,),
             ).fetchall()
         return {str(row["namespace"]): int(row["cnt"]) for row in rows}
+
+
+    def has_valid_entry(self, namespace: str, identifier: str) -> bool:
+        """Return True if an unexpired cache entry exists for namespace/identifier."""
+        key = self.make_key(namespace, identifier)
+        now = time.time()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM api_cache WHERE cache_key = ? AND expires_at >= ?",
+                (key, now),
+            ).fetchone()
+        return row is not None
