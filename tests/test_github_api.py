@@ -276,3 +276,20 @@ def test_5xx_retries_with_exponential_backoff_and_succeeds(temp_cache, monkeypat
     profile = client.get_user_profile("octocat", use_cache=False)
     assert profile["login"] == "octocat"
     assert session.request.call_count == 2
+
+
+def test_403_permission_error_is_not_misclassified_as_rate_limit(temp_cache):
+    from services.github_api import GitHubAPIError
+
+    session = MagicMock()
+    session.request.return_value = _mock_response(
+        403,
+        headers={"X-RateLimit-Limit": "5000", "X-RateLimit-Remaining": "4990"},
+        json_data={"message": "Resource not accessible by integration"},
+        text="Resource not accessible by integration",
+    )
+    client = GitHubClient(token="ghp_test1234567890", cache=temp_cache, session=session)
+    with pytest.raises(GitHubAPIError) as exc_info:
+        client.get_user_profile("octocat", use_cache=False)
+    assert not isinstance(exc_info.value, RateLimitError)
+    assert exc_info.value.status_code == 403
