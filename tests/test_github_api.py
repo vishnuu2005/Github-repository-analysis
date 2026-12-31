@@ -167,6 +167,16 @@ def test_empty_size_zero_repo_skips_network_calls(temp_cache):
     assert details["empty-zero"]["languages"] == {}
 
 
+def test_api_request_and_cache_hit_counters(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(200, json_data={"login": "octocat"})
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    client.get_user_profile("octocat", use_cache=True)
+    client.get_user_profile("octocat", use_cache=True)
+    assert client.api_requests_made == 1
+    assert client.cache_hits == 1
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})
