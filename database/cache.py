@@ -284,3 +284,19 @@ class SQLiteCache:
             "fork_delta": latest["total_forks"] - prev["total_forks"],
             "health_delta": health_delta,
         }
+
+
+    def count_by_namespace(self) -> dict[str, int]:
+        """Return active cache entry counts grouped by namespace."""
+        now = time.time()
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT namespace, COUNT(*) AS cnt
+                FROM api_cache
+                WHERE expires_at >= ?
+                GROUP BY namespace
+                """,
+                (now,),
+            ).fetchall()
+        return {str(row["namespace"]): int(row["cnt"]) for row in rows}
