@@ -545,6 +545,7 @@ class GitHubClient:
         use_cache: bool = True,
     ) -> PaginatedResult:
         """Fetch repositories for a user. Includes private repos if authenticated as that user."""
+        username = self._validate_owner(username)
         auth_login = self.get_authenticated_user(use_cache=use_cache)
         if auth_login and auth_login.lower() == username.lower():
             endpoint = "/user/repos"
@@ -560,6 +561,7 @@ class GitHubClient:
 
     def get_public_events(self, username: str, max_pages: int = 2, use_cache: bool = True) -> PaginatedResult:
         """Fetch recent public events (push activity, etc.) for a user."""
+        username = self._validate_owner(username)
         return self._get_paginated(
             f"/users/{username}/events/public",
             max_pages=max_pages,
@@ -597,6 +599,7 @@ class GitHubClient:
         use_cache: bool = True,
     ) -> PaginatedResult:
         """Fetch paginated pull requests (strictly PRs via /pulls endpoint)."""
+        owner, repo = self._validate_owner_repo(owner, repo)
         return self._get_paginated(
             f"/repos/{owner}/{repo}/pulls",
             params={"state": "all", "sort": "created", "direction": "desc"},
@@ -612,6 +615,7 @@ class GitHubClient:
         use_cache: bool = True,
     ) -> PaginatedResult:
         """Fetch paginated issues, excluding pull requests."""
+        owner, repo = self._validate_owner_repo(owner, repo)
         raw = self._get_paginated(
             f"/repos/{owner}/{repo}/issues",
             params={"state": "all", "sort": "created", "direction": "desc"},
@@ -633,6 +637,7 @@ class GitHubClient:
         self, owner: str, repo: str, max_pages: int = 2, use_cache: bool = True
     ) -> PaginatedResult:
         """Fetch contributors for a repository."""
+        owner, repo = self._validate_owner_repo(owner, repo)
         return self._get_paginated(
             f"/repos/{owner}/{repo}/contributors",
             params={"anon": "false"},
@@ -642,6 +647,7 @@ class GitHubClient:
 
     def get_repo_health_signals(self, owner: str, repo: str, use_cache: bool = True) -> dict[str, Any]:
         """Inspect repository root contents and workflows for documentation, tests, and CI/CD."""
+        owner, repo = self._validate_owner_repo(owner, repo)
         signals: dict[str, Any] = {
             "has_readme": None,
             "has_tests": None,
