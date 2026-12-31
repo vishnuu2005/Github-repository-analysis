@@ -284,3 +284,15 @@ class SQLiteCache:
             "fork_delta": latest["total_forks"] - prev["total_forks"],
             "health_delta": health_delta,
         }
+
+
+    def has_valid_entry(self, namespace: str, identifier: str) -> bool:
+        """Return True if an unexpired cache entry exists for namespace/identifier."""
+        key = self.make_key(namespace, identifier)
+        now = time.time()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM api_cache WHERE cache_key = ? AND expires_at >= ?",
+                (key, now),
+            ).fetchone()
+        return row is not None
