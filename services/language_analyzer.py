@@ -40,6 +40,11 @@ def analyze_languages(
             primary = repo.get("language")
             if primary:
                 repo_counts[primary] = repo_counts.get(primary, 0) + 1
+        else:
+            # Empty dict {} means language stats are available but repo has 0 code bytes
+            primary = repo.get("language")
+            if primary:
+                repo_counts[primary] = repo_counts.get(primary, 0) + 1
 
     grand_total = sum(byte_totals.values())
     all_langs = sorted(set(byte_totals.keys()) | set(repo_counts.keys()))
