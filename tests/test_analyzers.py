@@ -259,6 +259,24 @@ def test_language_analysis_distinguishes_empty_dict_from_unavailable():
     assert res["unavailable_repos"] == ["no-access"]
 
 
+def test_compute_portfolio_adoption():
+    from services.health_analyzer import compute_portfolio_adoption
+
+    sample = [
+        {
+            "breakdown": {
+                "documentation": {"score": 17},
+                "license": {"score": 15},
+                "test_configuration": {"score": 10},
+                "cicd_configuration": {"score": 0},
+            }
+        }
+    ]
+    res = compute_portfolio_adoption(sample)
+    assert res["docs_pct"] == 100.0
+    assert res["cicd_pct"] == 0.0
+
+
 def test_repository_health_scoring_and_unavailable():
     repo = {
         "name": "healthy-repo",
