@@ -264,3 +264,15 @@ def test_cache_purges_stale_error_payloads(temp_cache):
     assert removed >= 1
     assert temp_cache.get("rest", "bad_entry") is None
     assert temp_cache.get("rest", "good_entry") == {"data": {"login": "octocat"}, "status": 200}
+
+
+def test_5xx_retries_with_exponential_backoff_and_succeeds(temp_cache, monkeypatch):
+    monkeypatch.setattr("services.github_api.time.sleep", lambda _: None)
+    session = MagicMock()
+    r502 = _mock_response(502, text="Bad Gateway")
+    r200 = _mock_response(200, json_data={"login": "octocat"})
+    session.request.side_effect = [r502, r200]
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    profile = client.get_user_profile("octocat", use_cache=False)
+    assert profile["login"] == "octocat"
+    assert session.request.call_count == 2
