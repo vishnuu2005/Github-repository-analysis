@@ -182,3 +182,11 @@ def classify_pr_turnaround(hours: float | None) -> str:
     if hours < 72:
         return "slow"
     return "stale"
+
+
+def compute_draft_pr_ratio(df: pd.DataFrame) -> float | None:
+    """Return the percentage of pull requests marked as draft."""
+    if df.empty or "draft" not in df.columns:
+        return None
+    drafts = int(df["draft"].astype(bool).sum())
+    return round((drafts / len(df)) * 100.0, 1)
