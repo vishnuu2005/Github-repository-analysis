@@ -93,3 +93,30 @@ def test_synthetic_100_commits_and_100_prs():
     assert pr_summary["open_prs"] == 20
     assert pr_summary["merge_rate_pct"] == 75.0
     assert pr_summary["avg_time_to_merge_hours"] == 12.0
+
+
+def test_synthetic_100_processing_latency_under_two_seconds():
+    import time
+
+    import pandas as pd
+
+    from services.report_generator import generate_csv_report, generate_json_report
+
+    t0 = time.perf_counter()
+    details = build_synthetic_100_dataset()
+    commit_df, _ = build_commit_dataframe(details)
+    commit_summary = summarize_commits(commit_df)
+    pr_df, _ = build_pr_dataframe(details)
+    pr_summary = summarize_prs(pr_df)
+    bundle = {
+        "profile": {"login": "synthetic-bench", "public_repos": 1, "followers": 0, "following": 0},
+        "repo_df": pd.DataFrame([{"repo": "synthetic-benchmark-repo", "stars": 10, "forks": 2, "commits": 100, "pull_requests": 100, "health_score": 90}]),
+        "language_analytics": {"summary": pd.DataFrame()},
+        "health_results": [],
+        "commit_summary": commit_summary,
+        "pr_summary": pr_summary,
+    }
+    generate_csv_report(bundle["repo_df"])
+    generate_json_report(bundle)
+    elapsed = time.perf_counter() - t0
+    assert elapsed < 2.0
