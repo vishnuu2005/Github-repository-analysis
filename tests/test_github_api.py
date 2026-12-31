@@ -320,3 +320,13 @@ def test_graphql_contribution_calendar_auth_and_error_paths(temp_cache):
     res_ok = auth_client.fetch_contribution_calendar("octocat", use_cache=False)
     assert res_ok["available"] is True
     assert res_ok["total_contributions"] == 12
+
+
+def test_effective_max_workers_throttles_when_low_quota(temp_cache):
+    from services.github_api import RateLimitBucket
+
+    client = GitHubClient(token=None, cache=temp_cache)
+    client.rate_limit.core = RateLimitBucket(limit=5000, remaining=40)
+    assert client.effective_max_workers() == 1
+    client.rate_limit.core = RateLimitBucket(limit=5000, remaining=4000)
+    assert client.effective_max_workers() >= 1

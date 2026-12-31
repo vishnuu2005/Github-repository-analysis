@@ -505,6 +505,13 @@ class GitHubClient:
             return self._verified_user
         return {"authenticated": False, "login": None, "name": None}
 
+    def effective_max_workers(self) -> int:
+        """Scale down concurrency dynamically when Core quota drops below 100."""
+        rem = self.rate_limit.core.remaining
+        if rem is not None and rem < 100:
+            return 1
+        return max(1, self.config.max_workers)
+
     def has_sufficient_quota(self, resource: str = "core", min_remaining: int = 5) -> bool:
         """Return True if the specified rate-limit bucket has enough remaining quota."""
         bucket: RateLimitBucket = getattr(self.rate_limit, resource, self.rate_limit.core)
@@ -876,7 +883,7 @@ class GitHubClient:
                 "health_signals": health_signals,
             }
 
-        with ThreadPoolExecutor(max_workers=self.config.max_workers) as executor:
+        with ThreadPoolExecutor(max_workers=self.effective_max_workers()) as executor:
             futures = {executor.submit(_fetch_one, repo): repo["name"] for repo in repos}
             for future in as_completed(futures):
                 repo_name = futures[future]
