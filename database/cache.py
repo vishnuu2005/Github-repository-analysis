@@ -170,6 +170,13 @@ class SQLiteCache:
             conn.commit()
             return cur.rowcount
 
+    def clear_namespace(self, namespace: str) -> int:
+        """Clear cached entries belonging to a specific namespace."""
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM api_cache WHERE namespace = ?", (namespace,))
+            conn.commit()
+            return cur.rowcount
+
     def clear_all(self) -> int:
         """Clear all cached API responses."""
         with self._connect() as conn:

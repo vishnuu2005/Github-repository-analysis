@@ -59,3 +59,12 @@ def test_namespace_ttl_defaults():
     assert get_namespace_ttl("events") == 300
     assert get_namespace_ttl("graphql") == 7200
     assert get_namespace_ttl("unknown", 1234) == 1234
+
+
+def test_sqlite_cache_clear_namespace(temp_cache):
+    temp_cache.set("events", "e1", {"ok": 1}, ttl_seconds=3600)
+    temp_cache.set("rest", "r1", {"ok": 2}, ttl_seconds=3600)
+    removed = temp_cache.clear_namespace("events")
+    assert removed == 1
+    assert temp_cache.get("events", "e1") is None
+    assert temp_cache.get("rest", "r1") == {"ok": 2}
