@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from typing import Any
 
 import pandas as pd
@@ -14,6 +15,32 @@ _CONVENTIONAL_RE = re.compile(
     r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\([^)]+\))?!?:\s",
     re.IGNORECASE,
 )
+
+
+def compute_commit_streaks(dates: list[date], reference_date: date | None = None) -> dict[str, int]:
+    """Compute longest and current consecutive-day commit streaks."""
+    if not dates:
+        return {"longest_streak_days": 0, "current_streak_days": 0}
+    unique_days = sorted(set(dates))
+    longest = 1
+    run = 1
+    for i in range(1, len(unique_days)):
+        if unique_days[i] - unique_days[i - 1] == timedelta(days=1):
+            run += 1
+            longest = max(longest, run)
+        else:
+            run = 1
+
+    today = reference_date or unique_days[-1]
+    current = 0
+    cursor = today
+    day_set = set(unique_days)
+    if cursor not in day_set and (cursor - timedelta(days=1)) in day_set:
+        cursor = cursor - timedelta(days=1)
+    while cursor in day_set:
+        current += 1
+        cursor -= timedelta(days=1)
+    return {"longest_streak_days": longest, "current_streak_days": current}
 
 
 def classify_commit_type(message: str | None) -> str:
@@ -116,6 +143,8 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             "by_contributor": pd.DataFrame(columns=["contributor", "commits"]),
             "heatmap": pd.DataFrame(),
             "by_type": pd.DataFrame(columns=["commit_type", "commits"]),
+            "longest_streak_days": 0,
+            "current_streak_days": 0,
         }
 
     daily = df.groupby("date", as_index=False).size().rename(columns={"size": "commits"}).sort_values("date")
@@ -146,6 +175,7 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             heatmap[h] = 0
     heatmap = heatmap[sorted(heatmap.columns)]
 
+    streaks = compute_commit_streaks(daily["date"].tolist())
     top_day_row = daily.sort_values("commits", ascending=False).iloc[0]
     weekday_counts = df["weekday"].value_counts()
 
@@ -162,6 +192,8 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
         "by_repo": by_repo,
         "by_contributor": by_contributor,
         "heatmap": heatmap,
+        "longest_streak_days": streaks["longest_streak_days"],
+        "current_streak_days": streaks["current_streak_days"],
         "by_type": (
             df.groupby("commit_type", as_index=False)
             .size()
