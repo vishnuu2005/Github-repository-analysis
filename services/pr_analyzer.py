@@ -169,3 +169,11 @@ def summarize_prs(df: pd.DataFrame) -> dict[str, Any]:
         "by_repo": by_repo,
         "by_contributor": by_contrib,
     }
+
+
+def compute_draft_pr_ratio(df: pd.DataFrame) -> float | None:
+    """Return the percentage of pull requests marked as draft."""
+    if df.empty or "draft" not in df.columns:
+        return None
+    drafts = int(df["draft"].astype(bool).sum())
+    return round((drafts / len(df)) * 100.0, 1)
