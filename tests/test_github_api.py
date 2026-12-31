@@ -218,6 +218,14 @@ def test_get_user_orgs(temp_cache):
     assert orgs.items[0]["login"] == "my-org"
 
 
+def test_get_repo_releases(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(200, json_data=[{"tag_name": "v1.0.0"}])
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    releases = client.get_repo_releases("octocat", "demo", use_cache=False)
+    assert releases.items[0]["tag_name"] == "v1.0.0"
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})

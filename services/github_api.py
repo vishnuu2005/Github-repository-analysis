@@ -634,6 +634,17 @@ class GitHubClient:
         raw.items = [item for item in raw.items if "pull_request" not in item]
         return raw
 
+    def get_repo_releases(
+        self, owner: str, repo: str, max_pages: int = 1, use_cache: bool = True
+    ) -> PaginatedResult:
+        """Fetch releases for a repository."""
+        owner, repo = self._validate_owner_repo(owner, repo)
+        return self._get_paginated(
+            f"/repos/{owner}/{repo}/releases",
+            max_pages=max_pages,
+            use_cache=use_cache,
+        )
+
     def get_repo_languages(self, owner: str, repo: str, use_cache: bool = True) -> dict[str, int] | None:
         """Fetch byte counts per programming language for a repository."""
         owner, repo = self._validate_owner_repo(owner, repo)
