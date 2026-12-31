@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import requests
+from requests.adapters import HTTPAdapter
 
 from database.cache import SQLiteCache
 from utils.config import get_config
@@ -145,13 +146,21 @@ class GitHubClient:
         resolved_token = token.strip() if token and token.strip() else self.config.get_env_token()
         self._token = resolved_token
         self.cache = cache or SQLiteCache()
-        self.session = session or requests.Session()
+        self.session = session or self._build_session()
         self.rate_limit = RateLimitInfo(authenticated=bool(self._token))
         self._concurrency_sem = threading.Semaphore(self.config.max_workers)
         self._verified_user: dict[str, Any] | None = None
         self.api_requests_made: int = 0
         self.cache_hits: int = 0
         self._stats_lock = threading.Lock()
+
+    @staticmethod
+    def _build_session() -> requests.Session:
+        sess = requests.Session()
+        adapter = HTTPAdapter(pool_connections=10, pool_maxsize=10)
+        sess.mount("https://", adapter)
+        sess.mount("http://", adapter)
+        return sess
 
     @property
     def is_authenticated(self) -> bool:
