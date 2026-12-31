@@ -44,3 +44,14 @@ def test_csv_formula_injection_is_neutralized():
     csv_text = generate_csv_report(df).decode("utf-8")
     assert "'=CMD" in csv_text
     assert "'+SUM" in csv_text
+
+
+def test_api_base_url_enforces_https():
+    import pytest
+
+    from utils.config import validate_api_base_url
+
+    assert validate_api_base_url("https://api.github.com/") == "https://api.github.com"
+    assert validate_api_base_url("http://localhost:8080") == "http://localhost:8080"
+    with pytest.raises(ValueError):
+        validate_api_base_url("http://api.github.com")
