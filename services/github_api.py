@@ -71,12 +71,26 @@ class RateLimitBucket:
             return None
         return datetime.fromtimestamp(self.reset_at, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
+    @property
+    def seconds_until_reset(self) -> int | None:
+        if not self.reset_at:
+            return None
+        return max(int(self.reset_at - time.time()), 0)
+
+    @property
+    def remaining_pct(self) -> float | None:
+        if self.limit is None or self.remaining is None or self.limit <= 0:
+            return None
+        return round((self.remaining / self.limit) * 100.0, 1)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "limit": self.limit,
             "remaining": self.remaining,
             "reset_at": self.reset_at,
             "reset_iso": self.reset_iso,
+            "seconds_until_reset": self.seconds_until_reset,
+            "remaining_pct": self.remaining_pct,
         }
 
 
