@@ -144,3 +144,22 @@ def chart_comparison_grouped(comp_df: pd.DataFrame, metrics: list[str], template
     melted = comp_df.melt(id_vars="repo", value_vars=metrics, var_name="metric", value_name="value")
     fig = px.bar(melted, x="repo", y="value", color="metric", barmode="group")
     return _apply_layout(fig, template, "Repository Comparison", height=420)
+
+
+def chart_health_grade_bar(grade_counts: dict[str, int], template: str) -> go.Figure:
+    """Build a bar chart of repository counts by health grade."""
+    grades = ["Excellent", "Good", "Fair", "Needs Attention"]
+    df = pd.DataFrame({"grade": grades, "count": [int(grade_counts.get(g, 0)) for g in grades]})
+    fig = px.bar(
+        df,
+        x="grade",
+        y="count",
+        color="grade",
+        color_discrete_map={
+            "Excellent": "#10B981",
+            "Good": "#3B82F6",
+            "Fair": "#F59E0B",
+            "Needs Attention": "#EF4444",
+        },
+    )
+    return _apply_layout(fig, template, "Repository Health Grade Distribution", height=340)
