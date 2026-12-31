@@ -2,12 +2,26 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pandas as pd
 
 from services.github_api import PaginatedResult
 from utils.validators import parse_iso_datetime
+
+_CONVENTIONAL_RE = re.compile(
+    r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\([^)]+\))?!?:\s",
+    re.IGNORECASE,
+)
+
+
+def classify_commit_type(message: str | None) -> str:
+    """Classify a commit message into its Conventional Commits type or 'other'."""
+    if not message:
+        return "other"
+    m = _CONVENTIONAL_RE.match(message.strip())
+    return m.group(1).lower() if m else "other"
 
 
 def build_commit_dataframe(
@@ -67,6 +81,7 @@ def build_commit_dataframe(
                     "weekday_num": dt.weekday(),
                     "hour": dt.hour,
                     "message": message,
+                    "commit_type": classify_commit_type(message),
                 }
             )
 
@@ -100,6 +115,7 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             "by_repo": pd.DataFrame(columns=["repo", "commits"]),
             "by_contributor": pd.DataFrame(columns=["contributor", "commits"]),
             "heatmap": pd.DataFrame(),
+            "by_type": pd.DataFrame(columns=["commit_type", "commits"]),
         }
 
     daily = df.groupby("date", as_index=False).size().rename(columns={"size": "commits"}).sort_values("date")
@@ -146,4 +162,12 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
         "by_repo": by_repo,
         "by_contributor": by_contributor,
         "heatmap": heatmap,
+        "by_type": (
+            df.groupby("commit_type", as_index=False)
+            .size()
+            .rename(columns={"size": "commits"})
+            .sort_values("commits", ascending=False)
+            if "commit_type" in df.columns
+            else pd.DataFrame(columns=["commit_type", "commits"])
+        ),
     }
