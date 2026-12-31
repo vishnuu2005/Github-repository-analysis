@@ -722,6 +722,14 @@ class GitHubClient:
             use_cache=use_cache,
         )
 
+    def get_repo_topics(self, owner: str, repo: str, use_cache: bool = True) -> list[str]:
+        """Fetch topic tags assigned to a repository."""
+        owner, repo = self._validate_owner_repo(owner, repo)
+        data, status = self._get_json(f"/repos/{owner}/{repo}/topics", use_cache=use_cache)
+        if status == 200 and isinstance(data, dict):
+            return [str(t) for t in (data.get("names") or [])]
+        return []
+
     def get_repo_languages(self, owner: str, repo: str, use_cache: bool = True) -> dict[str, int] | None:
         """Fetch byte counts per programming language for a repository."""
         owner, repo = self._validate_owner_repo(owner, repo)

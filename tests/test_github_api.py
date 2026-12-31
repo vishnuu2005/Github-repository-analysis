@@ -375,3 +375,11 @@ def test_fetch_pinned_repositories_graphql(temp_cache):
     pinned = client.fetch_pinned_repositories("vishnuu2005", use_cache=False)
     assert pinned["available"] is True
     assert pinned["items"][0]["name"] == "RepoPulse"
+
+
+def test_get_repo_topics(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(200, json_data={"names": ["python", "streamlit"]})
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    topics = client.get_repo_topics("vishnuu2005", "RepoPulse", use_cache=False)
+    assert topics == ["python", "streamlit"]
