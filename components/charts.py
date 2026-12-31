@@ -19,6 +19,11 @@ def _apply_layout(fig: go.Figure, template: str, title: str, height: int = 380) 
     return fig
 
 
+def chart_language_treemap(lang_summary: pd.DataFrame, template: str) -> go.Figure:
+    fig = px.treemap(lang_summary, path=["language"], values="bytes", color="repo_count", color_continuous_scale="Blues")
+    return _apply_layout(fig, template, "Language Treemap (Bytes & Repo Count)")
+
+
 def chart_language_donut(lang_summary: pd.DataFrame, template: str, top_n: int = 8) -> go.Figure:
     df = lang_summary.head(top_n)
     fig = px.pie(
