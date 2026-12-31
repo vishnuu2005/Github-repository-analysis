@@ -92,3 +92,10 @@ def compute_language_diversity_index(summary_df: pd.DataFrame) -> float:
     entropy = -sum((b / total) * math.log(b / total) for b in positives)
     max_entropy = math.log(len(positives))
     return round(entropy / max_entropy, 3) if max_entropy > 0 else 0.0
+
+
+def get_primary_language_share_pct(summary_df: pd.DataFrame) -> float:
+    """Return the byte share percentage of the top language."""
+    if summary_df.empty or "share_pct" not in summary_df.columns:
+        return 0.0
+    return float(summary_df.iloc[0]["share_pct"])
