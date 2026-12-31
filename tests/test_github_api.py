@@ -396,3 +396,12 @@ def test_get_repo_weekly_commit_activity_202_and_200(temp_cache):
     ready = client.get_repo_weekly_commit_activity("octocat", "demo", use_cache=False)
     assert pending["pending"] is True
     assert ready["available"] is True and ready["weeks"][0]["total"] == 5
+
+
+def test_get_user_gists(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(200, json_data=[{"id": "g1", "description": "Snippet"}])
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    gists = client.get_user_gists("octocat", use_cache=False)
+    assert len(gists.items) == 1
+    assert gists.items[0]["id"] == "g1"
