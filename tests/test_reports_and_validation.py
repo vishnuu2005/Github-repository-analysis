@@ -26,6 +26,17 @@ def test_validate_github_username():
     assert validate_github_username("a" * 40)[0] is False
 
 
+def test_parse_iso_datetime_normalizes_naive_to_utc():
+    from datetime import timezone as _tz
+
+    from utils.validators import parse_iso_datetime
+
+    dt_naive = parse_iso_datetime("2026-03-01T12:00:00")
+    assert dt_naive is not None
+    assert dt_naive.tzinfo == _tz.utc
+    assert parse_iso_datetime("not-a-date") is None
+
+
 def test_validate_date_range():
     from datetime import date
 
