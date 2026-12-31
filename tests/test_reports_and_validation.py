@@ -37,6 +37,15 @@ def test_parse_iso_datetime_normalizes_naive_to_utc():
     assert parse_iso_datetime("not-a-date") is None
 
 
+def test_format_size_kb():
+    from utils.validators import format_size_kb
+
+    assert format_size_kb(512) == "512 KB"
+    assert format_size_kb(2048) == "2.0 MB"
+    assert format_size_kb(2 * 1024 * 1024) == "2.00 GB"
+    assert format_size_kb(None) == "N/A"
+
+
 def test_validate_date_range():
     from datetime import date
 
