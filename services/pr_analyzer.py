@@ -105,9 +105,9 @@ def summarize_prs(df: pd.DataFrame) -> dict[str, Any]:
     closed_prs = int((df["status"] == "closed").sum())
     merged_prs = int((df["status"] == "merged").sum())
 
-    # Merge rate across resolved (merged + closed unmerged) PRs; fallback to total if none resolved
+    # Merge rate across resolved (merged + closed unmerged) PRs; None when no PRs are resolved yet
     resolved = merged_prs + closed_prs
-    merge_rate_pct = round((merged_prs / resolved) * 100, 1) if resolved > 0 else 0.0
+    merge_rate_pct = round((merged_prs / resolved) * 100, 1) if resolved > 0 else None
 
     merged_times = df["time_to_merge_hours"].dropna()
     avg_time_to_merge_hours = round(float(merged_times.mean()), 2) if not merged_times.empty else None
