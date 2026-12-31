@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pandas as pd
@@ -81,3 +82,20 @@ def summarize_issues(df: pd.DataFrame) -> dict[str, Any]:
         "resolution_rate_pct": res_rate,
         "avg_time_to_close_hours": avg_close,
     }
+
+
+def count_stale_open_issues(
+    df: pd.DataFrame,
+    stale_days: int = 60,
+    reference_time: datetime | None = None,
+) -> int:
+    """Count open issues older than stale_days."""
+    if df.empty or "state" not in df.columns or "created_at" not in df.columns:
+        return 0
+    now = reference_time or datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=stale_days)
+    open_df = df[df["state"] == "open"]
+    if open_df.empty:
+        return 0
+    created = pd.to_datetime(open_df["created_at"], utc=True, errors="coerce")
+    return int((created < cutoff).sum())
