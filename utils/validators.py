@@ -75,3 +75,20 @@ def parse_iso_datetime(value: str | None) -> datetime | None:
         return dt.astimezone(timezone.utc)
     except ValueError:
         return None
+
+
+def format_duration_hours(hours: float | int | None) -> str:
+    """Format a duration in hours into a concise human-readable string."""
+    if hours is None or hours < 0:
+        return "N/A"
+    val = float(hours)
+    if val < 1.0:
+        return f"{round(val * 60)}m"
+    if val < 24.0:
+        return f"{val:.1f}h"
+    days = int(val // 24)
+    rem_hours = round(val % 24)
+    if rem_hours == 24:
+        days += 1
+        rem_hours = 0
+    return f"{days}d {rem_hours}h" if rem_hours else f"{days}d"
