@@ -81,3 +81,11 @@ def summarize_issues(df: pd.DataFrame) -> dict[str, Any]:
         "resolution_rate_pct": res_rate,
         "avg_time_to_close_hours": avg_close,
     }
+
+
+def compute_median_issue_close_hours(df: pd.DataFrame) -> float | None:
+    """Return median time-to-close in hours for closed issues."""
+    if df.empty or "time_to_close_hours" not in df.columns:
+        return None
+    vals = df["time_to_close_hours"].dropna()
+    return round(float(vals.median()), 2) if not vals.empty else None
