@@ -169,3 +169,16 @@ def summarize_prs(df: pd.DataFrame) -> dict[str, Any]:
         "by_repo": by_repo,
         "by_contributor": by_contrib,
     }
+
+
+def classify_pr_turnaround(hours: float | None) -> str:
+    """Classify PR merge turnaround time into fast/moderate/slow/stale/unknown."""
+    if hours is None or hours < 0:
+        return "unknown"
+    if hours < 4:
+        return "fast"
+    if hours < 24:
+        return "moderate"
+    if hours < 72:
+        return "slow"
+    return "stale"
