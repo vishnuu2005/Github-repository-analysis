@@ -45,6 +45,17 @@ def test_commit_deduplication_and_summary():
     assert summary["active_days"] == 2
 
 
+def test_compute_bus_factor():
+    import pandas as pd
+
+    from services.commit_analyzer import compute_bus_factor
+
+    df = pd.DataFrame([{"contributor": "a", "commits": 80}, {"contributor": "b", "commits": 20}])
+    res = compute_bus_factor(df)
+    assert res["bus_factor"] == 1
+    assert res["top_contributor_share_pct"] == 80.0
+
+
 def test_compute_commit_streaks():
     from datetime import date
 

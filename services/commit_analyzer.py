@@ -17,6 +17,25 @@ _CONVENTIONAL_RE = re.compile(
 )
 
 
+def compute_bus_factor(by_contributor: pd.DataFrame) -> dict[str, Any]:
+    """Compute bus factor (contributors needed for >=50% of commits) and top share."""
+    if by_contributor.empty:
+        return {"bus_factor": 0, "top_contributor_share_pct": 0.0}
+    total = int(by_contributor["commits"].sum())
+    if total <= 0:
+        return {"bus_factor": 0, "top_contributor_share_pct": 0.0}
+    ordered = by_contributor.sort_values("commits", ascending=False)
+    top_share = round((int(ordered.iloc[0]["commits"]) / total) * 100.0, 1)
+    cum = 0
+    bf = 0
+    for count in ordered["commits"]:
+        cum += int(count)
+        bf += 1
+        if cum >= total * 0.5:
+            break
+    return {"bus_factor": bf, "top_contributor_share_pct": top_share}
+
+
 def compute_commit_streaks(dates: list[date], reference_date: date | None = None) -> dict[str, int]:
     """Compute longest and current consecutive-day commit streaks."""
     if not dates:
@@ -145,6 +164,8 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             "by_type": pd.DataFrame(columns=["commit_type", "commits"]),
             "longest_streak_days": 0,
             "current_streak_days": 0,
+            "bus_factor": 0,
+            "top_contributor_share_pct": 0.0,
         }
 
     daily = df.groupby("date", as_index=False).size().rename(columns={"size": "commits"}).sort_values("date")
@@ -176,6 +197,7 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
     heatmap = heatmap[sorted(heatmap.columns)]
 
     streaks = compute_commit_streaks(daily["date"].tolist())
+    bf_info = compute_bus_factor(by_contributor)
     top_day_row = daily.sort_values("commits", ascending=False).iloc[0]
     weekday_counts = df["weekday"].value_counts()
 
@@ -194,6 +216,8 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
         "heatmap": heatmap,
         "longest_streak_days": streaks["longest_streak_days"],
         "current_streak_days": streaks["current_streak_days"],
+        "bus_factor": bf_info["bus_factor"],
+        "top_contributor_share_pct": bf_info["top_contributor_share_pct"],
         "by_type": (
             df.groupby("commit_type", as_index=False)
             .size()
