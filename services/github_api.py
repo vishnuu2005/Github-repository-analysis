@@ -862,6 +862,51 @@ class GitHubClient:
             self.cache.set("graphql", cache_id, result)
         return result
 
+    def fetch_pinned_repositories(self, username: str, use_cache: bool = True) -> dict[str, Any]:
+        """Fetch up to 6 pinned repositories via GitHub GraphQL API (requires token)."""
+        username = self._validate_owner(username)
+        if not self.is_authenticated:
+            return {"available": False, "items": []}
+        cache_id = f"graphql_pinned:{username.lower()}"
+        if use_cache:
+            cached = self.cache.get("graphql", cache_id)
+            if cached is not None and cached.get("available"):
+                return cached
+        query = """
+        query($login: String!) {
+          user(login: $login) {
+            pinnedItems(first: 6, types: REPOSITORY) {
+              nodes {
+                ... on Repository {
+                  name
+                  stargazerCount
+                  primaryLanguage { name }
+                  url
+                }
+              }
+            }
+          }
+        }
+        """
+        resp = self._request(
+            "POST",
+            self.config.github_graphql_url,
+            json_body={"query": query, "variables": {"login": username}},
+        )
+        if not resp.ok:
+            return {"available": False, "items": []}
+        payload = resp.json()
+        nodes = (
+            payload.get("data", {})
+            .get("user", {})
+            .get("pinnedItems", {})
+            .get("nodes", [])
+        )
+        result = {"available": True, "items": [n for n in nodes if isinstance(n, dict)]}
+        if use_cache:
+            self.cache.set("graphql", cache_id, result)
+        return result
+
     def analyze_repositories_concurrently(
         self,
         owner: str,
