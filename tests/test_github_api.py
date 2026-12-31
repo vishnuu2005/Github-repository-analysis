@@ -226,6 +226,19 @@ def test_get_repo_releases(temp_cache):
     assert releases.items[0]["tag_name"] == "v1.0.0"
 
 
+def test_search_repositories(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(
+        200,
+        json_data={"total_count": 1, "items": [{"full_name": "vishnuu2005/Github-repository-analysis"}]},
+        headers={"X-RateLimit-Resource": "search", "X-RateLimit-Limit": "30", "X-RateLimit-Remaining": "29"},
+    )
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    res = client.search_repositories("user:vishnuu2005", use_cache=False)
+    assert res["total_count"] == 1
+    assert client.rate_limit.search.remaining == 29
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})

@@ -559,6 +559,23 @@ class GitHubClient:
             result.items = [r for r in result.items if not r.get("fork", False)]
         return result
 
+    def search_repositories(
+        self, query: str, sort: str = "stars", per_page: int = 20, use_cache: bool = True
+    ) -> dict[str, Any]:
+        """Search GitHub repositories via /search/repositories (uses search rate-limit bucket)."""
+        clean_q = (query or "").strip()
+        if not clean_q:
+            raise ValueError("Search query cannot be empty.")
+        data, status = self._get_json(
+            "/search/repositories",
+            params={"q": clean_q, "sort": sort, "order": "desc", "per_page": min(max(per_page, 1), 100)},
+            use_cache=use_cache,
+            cache_namespace="search",
+        )
+        if status != 200 or not isinstance(data, dict):
+            return {"total_count": 0, "items": []}
+        return data
+
     def get_user_orgs(self, username: str, use_cache: bool = True) -> PaginatedResult:
         """Fetch public organization memberships for a GitHub user."""
         username = self._validate_owner(username)
