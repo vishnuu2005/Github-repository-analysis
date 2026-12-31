@@ -45,6 +45,14 @@ def test_commit_deduplication_and_summary():
     assert summary["active_days"] == 2
 
 
+def test_conventional_commit_classification():
+    from services.commit_analyzer import classify_commit_type
+
+    assert classify_commit_type("feat(api): add pagination") == "feat"
+    assert classify_commit_type("fix!: urgent patch") == "fix"
+    assert classify_commit_type("Update README") == "other"
+
+
 def test_commit_handles_null_author_fields():
     repo_details = {
         "demo": {
