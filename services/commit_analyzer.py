@@ -254,3 +254,11 @@ def get_peak_commit_hour(df: pd.DataFrame) -> int | None:
     if counts.empty:
         return None
     return int(counts.index[0])
+
+
+def compute_avg_message_length(df: pd.DataFrame) -> float | None:
+    """Return the average character length of commit subject lines."""
+    if df.empty or "message" not in df.columns:
+        return None
+    lengths = df["message"].fillna("").astype(str).str.len()
+    return round(float(lengths.mean()), 1)
