@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import pandas as pd
@@ -78,3 +79,16 @@ def analyze_languages(
         "language_count": len(summary_df),
         "unavailable_repos": unavailable_repos,
     }
+
+
+def compute_language_diversity_index(summary_df: pd.DataFrame) -> float:
+    """Compute normalized Shannon diversity index (0.0-1.0) across language bytes."""
+    if summary_df.empty or "bytes" not in summary_df.columns:
+        return 0.0
+    positives = summary_df[summary_df["bytes"] > 0]["bytes"].astype(float)
+    if len(positives) <= 1:
+        return 0.0
+    total = float(positives.sum())
+    entropy = -sum((b / total) * math.log(b / total) for b in positives)
+    max_entropy = math.log(len(positives))
+    return round(entropy / max_entropy, 3) if max_entropy > 0 else 0.0
