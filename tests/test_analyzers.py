@@ -325,3 +325,18 @@ def test_repository_health_scoring_and_unavailable():
     detail_unavail = {"issues": PaginatedResult(available=False), "pulls": PaginatedResult(available=False)}
     health_unavail = assess_repository_health({"name": "partial"}, detail_unavail, reference_time=ref)
     assert len(health_unavail["unavailable_checks"]) >= 3
+
+
+def test_health_weights_sum_to_100_and_grade_boundaries():
+    from services.health_analyzer import HEALTH_WEIGHTS
+
+    assert sum(HEALTH_WEIGHTS.values()) == 100
+    ref = datetime(2026, 1, 20, tzinfo=timezone.utc)
+    base_detail = {
+        "issues": PaginatedResult(items=[], available=True),
+        "pulls": PaginatedResult(items=[], available=True),
+        "health_signals": {"available": True, "has_readme": False, "has_tests": False, "has_ci": False},
+    }
+    low = assess_repository_health({"name": "low", "has_issues": False, "pushed_at": "2020-01-01T00:00:00Z"}, base_detail, reference_time=ref)
+    assert low["grade"] == "Needs Attention"
+    assert low["breakdown"]["issue_management"]["score"] == 8
