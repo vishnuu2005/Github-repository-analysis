@@ -51,6 +51,8 @@ def _format_repo_row(
         "description": repo.get("description") or "",
         "private": bool(repo.get("private", False)),
         "fork": bool(repo.get("fork", False)),
+        "archived": bool(repo.get("archived", False)),
+        "topics": ", ".join(repo.get("topics") or []),
         "primary_language": repo.get("language") or "Unknown",
         "stars": int(repo.get("stargazers_count", 0)),
         "forks": int(repo.get("forks_count", 0)),

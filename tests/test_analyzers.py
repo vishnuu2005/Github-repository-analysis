@@ -207,6 +207,18 @@ def test_pr_merge_rate_none_when_all_open():
     assert summary["merge_rate_pct"] is None
 
 
+def test_format_repo_row_includes_topics_and_archived():
+    from services.analytics_orchestrator import _format_repo_row
+
+    row = _format_repo_row(
+        {"name": "demo", "archived": True, "topics": ["python", "analytics"]},
+        {},
+        {"total_score": 70, "grade": "Good"},
+    )
+    assert row["archived"] is True
+    assert row["topics"] == "python, analytics"
+
+
 def test_language_analysis():
     repos = [{"name": "r1", "language": "Python"}, {"name": "r2", "language": "TypeScript"}]
     details = {
