@@ -44,9 +44,21 @@ with col_bio:
         meta_parts.append(f"Location: **{profile['location']}**")
     if profile.get("company"):
         meta_parts.append(f"Company: **{profile['company']}**")
+    orgs = bundle.get("orgs") or []
+    if orgs:
+        org_names = ", ".join(o.get("login", "") for o in orgs[:5] if o.get("login"))
+        if org_names:
+            meta_parts.append(f"Orgs: **{org_names}**")
     if profile.get("html_url"):
         meta_parts.append(f"[GitHub Profile]({profile['html_url']})")
     st.markdown(" | ".join(meta_parts))
+
+delta = bundle.get("history_delta")
+if delta:
+    st.caption(
+        f"Snapshot delta vs previous check: Repos {delta['repo_delta']:+d} | "
+        f"Stars {delta['star_delta']:+d} | Forks {delta['fork_delta']:+d}"
+    )
 
 st.divider()
 
