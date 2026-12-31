@@ -111,6 +111,30 @@ def test_pr_statistics_and_merge_rate():
     assert summary["avg_time_to_merge_hours"] == 10.0
 
 
+def test_pr_handles_null_user_and_clock_skew():
+    repo_details = {
+        "demo": {
+            "pulls": PaginatedResult(
+                items=[
+                    {
+                        "number": 10,
+                        "title": None,
+                        "state": "closed",
+                        "created_at": "2026-01-02T10:00:00Z",
+                        "closed_at": "2026-01-02T09:00:00Z",
+                        "merged_at": "2026-01-02T09:00:00Z",
+                        "user": {"login": None},
+                    }
+                ],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_pr_dataframe(repo_details)
+    assert df.iloc[0]["author"] == "Unknown"
+    assert df.iloc[0]["time_to_merge_hours"] == 0.0
+
+
 def test_language_analysis():
     repos = [{"name": "r1", "language": "Python"}, {"name": "r2", "language": "TypeScript"}]
     details = {

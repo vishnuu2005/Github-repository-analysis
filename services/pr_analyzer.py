@@ -53,12 +53,13 @@ def build_pr_dataframe(
                 time_to_merge_hours = max((merged_dt - created_dt).total_seconds() / 3600.0, 0.0)
 
             user_obj = pr.get("user") or {}
+            author_login = (user_obj.get("login") if isinstance(user_obj, dict) else None) or "Unknown"
             rows.append(
                 {
                     "repo": repo_name,
                     "number": number,
-                    "title": pr.get("title", ""),
-                    "author": user_obj.get("login", "Unknown"),
+                    "title": pr.get("title") or "",
+                    "author": author_login,
                     "status": status,
                     "created_at": created_dt,
                     "closed_at": closed_dt,
