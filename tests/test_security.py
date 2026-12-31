@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from components.metrics import format_kpi_html
+from utils.logger import redact_secrets
 
 
 def test_kpi_html_escapes_xss_payloads():
@@ -11,3 +12,12 @@ def test_kpi_html_escapes_xss_payloads():
     assert "<img" not in rendered
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
     assert "&lt;img src=x onerror=alert(2)&gt;" in rendered
+
+
+def test_redact_secrets_covers_basic_and_query_tokens():
+    msg = "GET https://api.github.com/user?access_token=secret123 Basic dXNlcjpwYXNz ghs_AbCdEf1234567890"
+    redacted = redact_secrets(msg)
+    assert "secret123" not in redacted
+    assert "dXNlcjpwYXNz" not in redacted
+    assert "ghs_AbCdEf1234567890" not in redacted
+    assert "REDACTED" in redacted
