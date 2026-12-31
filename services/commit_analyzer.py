@@ -228,3 +228,13 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             else pd.DataFrame(columns=["commit_type", "commits"])
         ),
     }
+
+
+def get_peak_commit_hour(df: pd.DataFrame) -> int | None:
+    """Return the UTC hour (0-23) with the highest commit count."""
+    if df.empty or "hour" not in df.columns:
+        return None
+    counts = df["hour"].dropna().value_counts()
+    if counts.empty:
+        return None
+    return int(counts.index[0])
