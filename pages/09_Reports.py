@@ -9,6 +9,7 @@ from services.report_generator import (
     generate_csv_report,
     generate_excel_report,
     generate_json_report,
+    generate_markdown_report,
     generate_pdf_report,
 )
 
@@ -24,8 +25,9 @@ csv_bytes = generate_csv_report(bundle["repo_df"])
 json_bytes = generate_json_report(bundle)
 excel_bytes = generate_excel_report(bundle)
 pdf_bytes = generate_pdf_report(bundle)
+md_bytes = generate_markdown_report(bundle)
 
-c1, c2, c3, c4 = st.columns(4)
+c1, c2, c3, c4, c5 = st.columns(5)
 with c1:
     st.download_button(
         "Download CSV",
@@ -58,6 +60,17 @@ with c4:
         mime="application/pdf",
         width="stretch",
     )
+with c5:
+    st.download_button(
+        "Download Markdown",
+        data=md_bytes,
+        file_name=f"repopulse_{username}_report.md",
+        mime="text/markdown",
+        width="stretch",
+    )
+
+with st.expander("Preview Markdown Report", expanded=False):
+    st.markdown(md_bytes.decode("utf-8"))
 
 st.divider()
 st.subheader("Report Preview (Repositories)")
