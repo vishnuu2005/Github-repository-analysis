@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from typing import Any
 
 import streamlit as st
@@ -83,19 +84,23 @@ def apply_theme_css(theme: str = "dark") -> None:
     )
 
 
+def format_kpi_html(label: str, value: Any, subtitle: str = "") -> str:
+    """Build sanitized HTML for a styled KPI card."""
+    safe_label = html.escape(str(label))
+    safe_value = html.escape(str(value))
+    sub_html = f'<div class="rp-kpi-sub">{html.escape(str(subtitle))}</div>' if subtitle else ""
+    return (
+        f'<div class="rp-kpi-card">'
+        f'<div class="rp-kpi-label">{safe_label}</div>'
+        f'<div class="rp-kpi-value">{safe_value}</div>'
+        f"{sub_html}"
+        f"</div>"
+    )
+
+
 def kpi_card(label: str, value: Any, subtitle: str = "") -> None:
     """Render a styled KPI card."""
-    sub_html = f'<div class="rp-kpi-sub">{subtitle}</div>' if subtitle else ""
-    st.markdown(
-        f"""
-        <div class="rp-kpi-card">
-            <div class="rp-kpi-label">{label}</div>
-            <div class="rp-kpi-value">{value}</div>
-            {sub_html}
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown(format_kpi_html(label, value, subtitle), unsafe_allow_html=True)
 
 
 def require_analysis_data() -> dict[str, Any] | None:
