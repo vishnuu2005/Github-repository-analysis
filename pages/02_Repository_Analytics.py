@@ -7,6 +7,7 @@ import streamlit as st
 
 from components.charts import chart_horizontal_bar
 from components.metrics import get_plotly_template, kpi_card, require_analysis_data
+from utils.validators import format_size_kb
 
 st.title("Repository Analytics")
 bundle = require_analysis_data()
@@ -41,7 +42,12 @@ if search_q.strip():
 if selected_lang != "All":
     filtered = filtered[filtered["primary_language"] == selected_lang]
 
+hide_archived = st.checkbox("Hide archived repositories", value=False)
+if hide_archived and "archived" in filtered.columns:
+    filtered = filtered[~filtered["archived"]]
+
 filtered = filtered.sort_values(sort_by, ascending=not sort_desc, na_position="last")
+filtered["size_readable"] = filtered["size_kb"].map(format_size_kb)
 
 c1, c2, c3, c4 = st.columns(4)
 with c1:
@@ -69,6 +75,7 @@ display_cols = [
     "open_issues",
     "closed_issues",
     "contributors",
+    "size_readable",
     "size_kb",
     "default_branch",
     "license",
