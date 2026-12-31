@@ -248,6 +248,15 @@ def test_202_accepted_returns_pending_result_without_caching(temp_cache):
     assert "202" in (res.error or "")
 
 
+def test_non_list_paginated_payload_handled_safely(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(200, json_data={"message": "unexpected dict"})
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    res = client.get_repo_contributors("octocat", "demo", use_cache=False)
+    assert res.available is False
+    assert res.items == []
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})
