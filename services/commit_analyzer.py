@@ -228,3 +228,11 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             else pd.DataFrame(columns=["commit_type", "commits"])
         ),
     }
+
+
+def compute_conventional_commit_rate(df: pd.DataFrame) -> float | None:
+    """Return percentage of commits following Conventional Commits format."""
+    if df.empty or "commit_type" not in df.columns:
+        return None
+    conventional = int((df["commit_type"] != "other").sum())
+    return round((conventional / len(df)) * 100.0, 1)
