@@ -120,12 +120,6 @@ def build_commit_dataframe(
                     "sha": sha,
                     "contributor": contributor,
                     "date_utc": dt,
-                    "date": dt.date(),
-                    "week": dt.strftime("%Y-W%W"),
-                    "month": dt.strftime("%Y-%m"),
-                    "weekday": dt.strftime("%A"),
-                    "weekday_num": dt.weekday(),
-                    "hour": dt.hour,
                     "message": message,
                     "commit_type": classify_commit_type(message),
                 }
@@ -133,6 +127,13 @@ def build_commit_dataframe(
 
     df = pd.DataFrame(rows)
     if not df.empty:
+        dt_series = pd.to_datetime(df["date_utc"], utc=True)
+        df["date"] = dt_series.dt.date
+        df["week"] = dt_series.dt.strftime("%Y-W%W")
+        df["month"] = dt_series.dt.strftime("%Y-%m")
+        df["weekday"] = dt_series.dt.day_name()
+        df["weekday_num"] = dt_series.dt.weekday
+        df["hour"] = dt_series.dt.hour
         df = df.sort_values("date_utc", ascending=False).reset_index(drop=True)
 
     metadata = {
