@@ -379,6 +379,8 @@ class GitHubClient:
             if use_cache:
                 self.cache.set(cache_namespace, cache_id, {"data": data_409, "status": 409})
             return data_409, 409
+        if resp.status_code == 202:
+            return {"message": "GitHub is computing statistics; retry shortly."}, 202
         if resp.status_code == 204:
             return None, 204
         if not resp.ok:
@@ -423,6 +425,13 @@ class GitHubClient:
 
         while next_url and pages_fetched < max_pages:
             resp = self._request("GET", next_url, params=next_params)
+            if resp.status_code == 202:
+                return PaginatedResult(
+                    items=[],
+                    available=False,
+                    error="GitHub is computing statistics (HTTP 202 Accepted); retry shortly.",
+                    pages_fetched=pages_fetched,
+                )
             if resp.status_code == 409:
                 result = PaginatedResult(items=[], available=True, empty=True, pages_fetched=pages_fetched)
                 if use_cache:
