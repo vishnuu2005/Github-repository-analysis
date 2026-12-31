@@ -363,3 +363,15 @@ def test_skip_fork_deep_details_saves_api_calls(temp_cache):
 def test_github_client_context_manager_closes_owned_session(temp_cache):
     with GitHubClient(token=None, cache=temp_cache) as client:
         assert client._owns_session is True
+
+
+def test_fetch_pinned_repositories_graphql(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(
+        200,
+        json_data={"data": {"user": {"pinnedItems": {"nodes": [{"name": "RepoPulse", "stargazerCount": 25}]}}}},
+    )
+    client = GitHubClient(token="ghp_validtoken123", cache=temp_cache, session=session)
+    pinned = client.fetch_pinned_repositories("vishnuu2005", use_cache=False)
+    assert pinned["available"] is True
+    assert pinned["items"][0]["name"] == "RepoPulse"
