@@ -284,3 +284,19 @@ class SQLiteCache:
             "fork_delta": latest["total_forks"] - prev["total_forks"],
             "health_delta": health_delta,
         }
+
+
+    def get_latest_snapshot(self, username: str) -> dict[str, Any] | None:
+        """Return the most recent recorded analysis snapshot for a username."""
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT username, analyzed_at, repo_count, total_stars, total_forks, avg_health_score
+                FROM analysis_history
+                WHERE username = ?
+                ORDER BY analyzed_at DESC
+                LIMIT 1
+                """,
+                (username.lower(),),
+            ).fetchone()
+        return dict(row) if row is not None else None
