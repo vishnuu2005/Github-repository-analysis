@@ -212,3 +212,15 @@ def summarize_health_grades(health_results: list[dict[str, Any]]) -> dict[str, i
         if grade in counts:
             counts[grade] += 1
     return counts
+
+
+def collect_top_recommendations(
+    health_results: list[dict[str, Any]],
+    limit: int = 5,
+) -> list[tuple[str, int]]:
+    """Aggregate and rank the most common repository health recommendations."""
+    counts: dict[str, int] = {}
+    for item in health_results:
+        for sugg in item.get("suggestions") or []:
+            counts[sugg] = counts.get(sugg, 0) + 1
+    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
