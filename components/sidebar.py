@@ -151,10 +151,19 @@ def render_sidebar() -> None:
         if core.get("limit") is not None:
             rem = core.get("remaining", 0)
             lim = core.get("limit", 60)
+            pct = (rem / max(lim, 1)) * 100.0
             st.progress(min(max(rem / max(lim, 1), 0.0), 1.0))
-            st.caption(f"Core: **{rem:,} / {lim:,}** remaining")
+            st.caption(f"Core: **{rem:,} / {lim:,}** remaining ({pct:.0f}%)")
+            if pct < 15.0:
+                st.warning("GitHub Core API quota is below 15%. Relying on SQLite cache is recommended.")
             if core.get("reset_iso"):
                 st.caption(f"Core resets: {core['reset_iso']}")
+        api_stats = (bundle or {}).get("api_stats") or {}
+        if api_stats:
+            st.caption(
+                f"Session calls: **{api_stats.get('api_requests_made', 0)}** | "
+                f"Cache hits: **{api_stats.get('cache_hits', 0)}**"
+            )
         if search.get("limit") is not None:
             st.caption(f"Search: **{search.get('remaining', 0)} / {search.get('limit')}** remaining")
         if graphql.get("limit") is not None:
