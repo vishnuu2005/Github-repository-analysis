@@ -1,0 +1,18 @@
+"""Tests for SQLiteCache WAL mode, TTL expiration, and history."""
+
+from __future__ import annotations
+
+import time
+
+
+def test_sqlite_cache_wal_mode_enabled(temp_cache):
+    with temp_cache._connect() as conn:
+        mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+    assert str(mode).lower() == "wal"
+
+
+def test_sqlite_cache_ttl_expiration(temp_cache):
+    temp_cache.set("rest", "short", {"ok": True}, ttl_seconds=1)
+    assert temp_cache.get("rest", "short") == {"ok": True}
+    time.sleep(1.1)
+    assert temp_cache.get("rest", "short") is None
