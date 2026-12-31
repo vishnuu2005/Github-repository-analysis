@@ -66,6 +66,7 @@ def build_pr_dataframe(
                     "merged_at": merged_dt,
                     "month": created_dt.strftime("%Y-%m") if created_dt else None,
                     "time_to_merge_hours": time_to_merge_hours,
+                    "draft": bool(pr.get("draft", False)),
                     "html_url": pr.get("html_url", ""),
                 }
             )
@@ -93,6 +94,9 @@ def summarize_prs(df: pd.DataFrame) -> dict[str, Any]:
             "merged_prs": 0,
             "merge_rate_pct": None,
             "avg_time_to_merge_hours": None,
+            "median_time_to_merge_hours": None,
+            "p90_time_to_merge_hours": None,
+            "draft_prs": 0,
             "monthly_trends": pd.DataFrame(columns=["month", "open", "closed", "merged", "total"]),
             "by_repo": pd.DataFrame(columns=["repo", "open", "closed", "merged", "total"]),
             "by_contributor": pd.DataFrame(
@@ -111,6 +115,9 @@ def summarize_prs(df: pd.DataFrame) -> dict[str, Any]:
 
     merged_times = df["time_to_merge_hours"].dropna()
     avg_time_to_merge_hours = round(float(merged_times.mean()), 2) if not merged_times.empty else None
+    median_time_to_merge_hours = round(float(merged_times.median()), 2) if not merged_times.empty else None
+    p90_time_to_merge_hours = round(float(merged_times.quantile(0.9)), 2) if not merged_times.empty else None
+    draft_prs = int(df["draft"].sum()) if "draft" in df.columns else 0
 
     monthly = (
         df.dropna(subset=["month"])
@@ -153,6 +160,9 @@ def summarize_prs(df: pd.DataFrame) -> dict[str, Any]:
         "merged_prs": merged_prs,
         "merge_rate_pct": merge_rate_pct,
         "avg_time_to_merge_hours": avg_time_to_merge_hours,
+        "median_time_to_merge_hours": median_time_to_merge_hours,
+        "p90_time_to_merge_hours": p90_time_to_merge_hours,
+        "draft_prs": draft_prs,
         "monthly_trends": monthly,
         "by_repo": by_repo,
         "by_contributor": by_contrib,

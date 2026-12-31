@@ -154,6 +154,26 @@ def test_pr_handles_null_user_and_clock_skew():
     assert df.iloc[0]["time_to_merge_hours"] == 0.0
 
 
+def test_pr_percentiles_and_draft_count():
+    repo_details = {
+        "demo": {
+            "pulls": PaginatedResult(
+                items=[
+                    {"number": 1, "state": "closed", "created_at": "2026-01-01T00:00:00Z", "merged_at": "2026-01-01T02:00:00Z", "user": {"login": "a"}},
+                    {"number": 2, "state": "closed", "created_at": "2026-01-01T00:00:00Z", "merged_at": "2026-01-01T06:00:00Z", "user": {"login": "a"}},
+                    {"number": 3, "state": "open", "draft": True, "created_at": "2026-01-02T00:00:00Z", "user": {"login": "b"}},
+                ],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_pr_dataframe(repo_details)
+    summary = summarize_prs(df)
+    assert summary["median_time_to_merge_hours"] == 4.0
+    assert summary["p90_time_to_merge_hours"] >= 5.0
+    assert summary["draft_prs"] == 1
+
+
 def test_pr_merge_rate_none_when_all_open():
     repo_details = {
         "demo": {
