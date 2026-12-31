@@ -45,6 +45,17 @@ def test_commit_deduplication_and_summary():
     assert summary["active_days"] == 2
 
 
+def test_compute_commit_streaks():
+    from datetime import date
+
+    from services.commit_analyzer import compute_commit_streaks
+
+    days = [date(2026, 1, 1), date(2026, 1, 2), date(2026, 1, 3), date(2026, 1, 6), date(2026, 1, 7)]
+    res = compute_commit_streaks(days, reference_date=date(2026, 1, 7))
+    assert res["longest_streak_days"] == 3
+    assert res["current_streak_days"] == 2
+
+
 def test_conventional_commit_classification():
     from services.commit_analyzer import classify_commit_type
 
