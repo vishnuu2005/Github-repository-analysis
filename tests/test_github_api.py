@@ -293,3 +293,30 @@ def test_403_permission_error_is_not_misclassified_as_rate_limit(temp_cache):
         client.get_user_profile("octocat", use_cache=False)
     assert not isinstance(exc_info.value, RateLimitError)
     assert exc_info.value.status_code == 403
+
+
+def test_graphql_contribution_calendar_auth_and_error_paths(temp_cache):
+    unauth_client = GitHubClient(token=None, cache=temp_cache)
+    res_unauth = unauth_client.fetch_contribution_calendar("octocat", use_cache=False)
+    assert res_unauth["available"] is False
+
+    session = MagicMock()
+    session.request.return_value = _mock_response(
+        200,
+        json_data={
+            "data": {
+                "user": {
+                    "contributionsCollection": {
+                        "contributionCalendar": {
+                            "totalContributions": 12,
+                            "weeks": [{"contributionDays": [{"contributionCount": 12, "date": "2026-01-01", "weekday": 4}]}],
+                        }
+                    }
+                }
+            }
+        },
+    )
+    auth_client = GitHubClient(token="ghp_valid1234567890", cache=temp_cache, session=session)
+    res_ok = auth_client.fetch_contribution_calendar("octocat", use_cache=False)
+    assert res_ok["available"] is True
+    assert res_ok["total_contributions"] == 12
