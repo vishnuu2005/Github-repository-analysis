@@ -44,7 +44,11 @@ with c1:
 with c2:
     kpi_card("PRs Analyzed", f"{pr_summary['total_prs']:,}")
 with c3:
-    kpi_card("Active Days", commit_summary["active_days"])
+    kpi_card(
+        "Active Days",
+        commit_summary["active_days"],
+        f"Longest streak: {commit_summary.get('longest_streak_days', 0)}d | Bus factor: {commit_summary.get('bus_factor', 0)}",
+    )
 with c4:
     kpi_card("Contribution Consistency", consistency_str)
 
