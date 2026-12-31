@@ -14,6 +14,7 @@ import requests
 from database.cache import SQLiteCache
 from utils.config import get_config
 from utils.logger import get_logger
+from utils.validators import validate_github_username, validate_repo_name
 
 logger = get_logger(__name__)
 
@@ -152,6 +153,21 @@ class GitHubClient:
     @property
     def is_authenticated(self) -> bool:
         return bool(self._token)
+
+    @staticmethod
+    def _validate_owner(owner: str) -> str:
+        ok, res = validate_github_username(owner)
+        if not ok:
+            raise ValueError(f"Invalid GitHub owner '{owner}': {res}")
+        return res
+
+    @staticmethod
+    def _validate_owner_repo(owner: str, repo: str) -> tuple[str, str]:
+        clean_owner = GitHubClient._validate_owner(owner)
+        ok, res = validate_repo_name(repo)
+        if not ok:
+            raise ValueError(f"Invalid GitHub repository '{repo}': {res}")
+        return clean_owner, res
 
     def _headers(self) -> dict[str, str]:
         headers = {
@@ -464,6 +480,7 @@ class GitHubClient:
 
     def get_user_profile(self, username: str, use_cache: bool = True) -> dict[str, Any]:
         """Fetch a GitHub user's profile."""
+        username = self._validate_owner(username)
         data, status = self._get_json(f"/users/{username}", use_cache=use_cache)
         if status == 404 or not data:
             raise UserNotFoundError(f"GitHub user '{username}' was not found.", status_code=404)
@@ -508,6 +525,7 @@ class GitHubClient:
         use_cache: bool = True,
     ) -> PaginatedResult:
         """Fetch bounded paginated commits for a repository."""
+        owner, repo = self._validate_owner_repo(owner, repo)
         params: dict[str, Any] = {}
         if since_iso:
             params["since"] = since_iso
@@ -554,6 +572,7 @@ class GitHubClient:
 
     def get_repo_languages(self, owner: str, repo: str, use_cache: bool = True) -> dict[str, int] | None:
         """Fetch byte counts per programming language for a repository."""
+        owner, repo = self._validate_owner_repo(owner, repo)
         data, status = self._get_json(f"/repos/{owner}/{repo}/languages", use_cache=use_cache)
         if status != 200 or not isinstance(data, dict):
             return None
