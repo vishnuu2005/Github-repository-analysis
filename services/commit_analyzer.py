@@ -228,3 +228,11 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             else pd.DataFrame(columns=["commit_type", "commits"])
         ),
     }
+
+
+def count_breaking_commits(df: pd.DataFrame) -> int:
+    """Count commits indicating breaking changes via `!:` or BREAKING CHANGE."""
+    if df.empty or "message" not in df.columns:
+        return 0
+    pattern = r"(?:^[a-z]+(?:\([^)]+\))?!:|BREAKING CHANGE)"
+    return int(df["message"].fillna("").astype(str).str.contains(pattern, case=False, regex=True).sum())
