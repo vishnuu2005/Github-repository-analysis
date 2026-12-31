@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from components.charts import chart_comparison_grouped
+from components.charts import chart_comparison_grouped, chart_comparison_radar
 from components.metrics import get_plotly_template, require_analysis_data
 
 st.title("Repository Comparison")
@@ -57,6 +57,8 @@ metrics = st.multiselect(
 )
 if metrics:
     st.plotly_chart(chart_comparison_grouped(chart_df, metrics, template), width="stretch")
+    if len(metrics) >= 3:
+        st.plotly_chart(chart_comparison_radar(chart_df, metrics, template), width="stretch")
 
 if not per_repo_langs.empty:
     lang_sub = per_repo_langs[per_repo_langs["repo"].isin(selected)]
