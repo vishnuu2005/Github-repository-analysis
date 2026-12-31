@@ -13,7 +13,7 @@ import requests
 
 from database.cache import SQLiteCache
 from utils.config import get_config
-from utils.logger import get_logger
+from utils.logger import get_logger, redact_secrets
 from utils.validators import validate_github_username, validate_repo_name
 
 logger = get_logger(__name__)
@@ -23,7 +23,7 @@ class GitHubAPIError(Exception):
     """Base exception for GitHub API errors."""
 
     def __init__(self, message: str, status_code: int | None = None) -> None:
-        super().__init__(message)
+        super().__init__(redact_secrets(message))
         self.status_code = status_code
 
 

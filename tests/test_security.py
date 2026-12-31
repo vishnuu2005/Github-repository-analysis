@@ -55,3 +55,11 @@ def test_api_base_url_enforces_https():
     assert validate_api_base_url("http://localhost:8080") == "http://localhost:8080"
     with pytest.raises(ValueError):
         validate_api_base_url("http://api.github.com")
+
+
+def test_github_api_error_masks_tokens():
+    from services.github_api import GitHubAPIError
+
+    err = GitHubAPIError("Failed with Bearer ghp_SecretToken1234567890", status_code=500)
+    assert "ghp_SecretToken1234567890" not in str(err)
+    assert "REDACTED" in str(err)
