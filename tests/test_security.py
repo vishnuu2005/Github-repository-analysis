@@ -33,3 +33,14 @@ def test_github_client_rejects_path_traversal(temp_cache):
         client.get_user_profile("../etc")
     with pytest.raises(ValueError):
         client.get_repo_commits("octocat", "..")
+
+
+def test_csv_formula_injection_is_neutralized():
+    import pandas as pd
+
+    from services.report_generator import generate_csv_report
+
+    df = pd.DataFrame([{"repo": "=CMD|'/C calc'!A0", "description": "+SUM(A1:A2)", "stars": 1}])
+    csv_text = generate_csv_report(df).decode("utf-8")
+    assert "'=CMD" in csv_text
+    assert "'+SUM" in csv_text
