@@ -312,3 +312,12 @@ class SQLiteCache:
                 (key, now),
             ).fetchone()
         return row is not None
+
+
+    def delete(self, namespace: str, identifier: str) -> bool:
+        """Delete a single cache entry and return True if a row was removed."""
+        key = self.make_key(namespace, identifier)
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM api_cache WHERE cache_key = ?", (key,))
+            conn.commit()
+            return cur.rowcount > 0
