@@ -559,6 +559,15 @@ class GitHubClient:
             result.items = [r for r in result.items if not r.get("fork", False)]
         return result
 
+    def get_user_orgs(self, username: str, use_cache: bool = True) -> PaginatedResult:
+        """Fetch public organization memberships for a GitHub user."""
+        username = self._validate_owner(username)
+        return self._get_paginated(
+            f"/users/{username}/orgs",
+            max_pages=2,
+            use_cache=use_cache,
+        )
+
     def get_public_events(self, username: str, max_pages: int = 2, use_cache: bool = True) -> PaginatedResult:
         """Fetch recent public events (push activity, etc.) for a user."""
         username = self._validate_owner(username)
