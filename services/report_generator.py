@@ -269,3 +269,49 @@ def generate_pdf_report(bundle: dict[str, Any]) -> bytes:
         pdf.ln(1)
 
     return bytes(pdf.output())
+
+
+def generate_markdown_report(bundle: dict[str, Any]) -> bytes:
+    """Generate a shareable Markdown analytics summary report."""
+    profile = bundle.get("profile", {})
+    repo_df: pd.DataFrame = bundle.get("repo_df", pd.DataFrame())
+    lang_summary: pd.DataFrame = bundle.get("language_analytics", {}).get("summary", pd.DataFrame())
+    commit_summary = bundle.get("commit_summary", {})
+    pr_summary = bundle.get("pr_summary", {})
+
+    login = profile.get("login", "unknown")
+    total_stars = int(repo_df["stars"].sum()) if not repo_df.empty else 0
+    total_forks = int(repo_df["forks"].sum()) if not repo_df.empty else 0
+    avg_health = (
+        round(float(repo_df["health_score"].mean()), 1)
+        if not repo_df.empty and "health_score" in repo_df.columns
+        else "N/A"
+    )
+
+    lines = [
+        f"# RepoPulse Analytics Report - @{login}",
+        "",
+        f"- **Scope:** {bundle.get('date_range_label', 'All accessible history')}",
+        f"- **Public Repositories:** {profile.get('public_repos', 0)}",
+        f"- **Followers / Following:** {profile.get('followers', 0)} / {profile.get('following', 0)}",
+        f"- **Total Stars / Forks (Analyzed):** {total_stars} / {total_forks}",
+        f"- **Commits / PRs Fetched:** {commit_summary.get('total_commits', 0)} / {pr_summary.get('total_prs', 0)}",
+        f"- **Average Health Score:** {avg_health}/100",
+        "",
+        "## Top Repositories",
+        "",
+        "| Repository | Language | Stars | Forks | Health |",
+        "| --- | --- | ---: | ---: | ---: |",
+    ]
+    if not repo_df.empty:
+        for _, r in repo_df.head(10).iterrows():
+            lines.append(
+                f"| {r.get('repo')} | {r.get('primary_language')} | {r.get('stars', 0)} | "
+                f"{r.get('forks', 0)} | {r.get('health_score', 'N/A')}/100 |"
+            )
+    if not lang_summary.empty:
+        lines.extend(["", "## Top Languages", ""])
+        for _, lrow in lang_summary.head(8).iterrows():
+            lines.append(f"- **{lrow['language']}**: {lrow['share_pct']}% ({int(lrow['repo_count'])} repos)")
+
+    return ("\n".join(lines) + "\n").encode("utf-8")

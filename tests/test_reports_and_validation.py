@@ -10,6 +10,7 @@ from services.report_generator import (
     generate_csv_report,
     generate_excel_report,
     generate_json_report,
+    generate_markdown_report,
     generate_pdf_report,
 )
 from utils.logger import redact_secrets
@@ -106,3 +107,6 @@ def test_report_generation_all_formats():
 
     pdf_bytes = generate_pdf_report(bundle)
     assert pdf_bytes.startswith(b"%PDF")
+
+    md_bytes = generate_markdown_report(bundle)
+    assert b"# RepoPulse Analytics Report - @vishnuu2005" in md_bytes
