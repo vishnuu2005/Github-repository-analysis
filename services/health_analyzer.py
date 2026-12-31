@@ -82,10 +82,12 @@ def assess_repository_health(
             maint_score = 10
         elif days_since_push <= 365:
             maint_score = 5
-            suggestions.append("Repository has not been updated in over 6 months; review open work.")
+            if not repo.get("archived"):
+                suggestions.append("Repository has not been updated in over 6 months; review open work.")
         else:
             maint_score = 0
-            suggestions.append("Repository appears stale (>1 year since last push); archive or update.")
+            if not repo.get("archived"):
+                suggestions.append("Repository appears stale (>1 year since last push); archive or update.")
 
     # 4. Issue management (15 pts)
     issues_res = detail.get("issues")
@@ -167,6 +169,7 @@ def assess_repository_health(
         "repo": repo["name"],
         "total_score": int(total_score),
         "grade": grade,
+        "is_archived": bool(repo.get("archived", False)),
         "license_name": license_name,
         "days_since_push": days_since_push,
         "breakdown": {

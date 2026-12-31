@@ -167,6 +167,12 @@ def test_repository_health_scoring_and_unavailable():
     assert health["grade"] == "Excellent"
     assert health["unavailable_checks"] == []
 
+    # Archived repo should not suggest archiving again
+    archived_repo = {**repo, "archived": True, "pushed_at": "2020-01-01T00:00:00Z"}
+    archived_health = assess_repository_health(archived_repo, detail, reference_time=ref)
+    assert archived_health["is_archived"] is True
+    assert not any("archive" in s.lower() for s in archived_health["suggestions"])
+
     # Test unavailable signals
     detail_unavail = {"issues": PaginatedResult(available=False), "pulls": PaginatedResult(available=False)}
     health_unavail = assess_repository_health({"name": "partial"}, detail_unavail, reference_time=ref)
