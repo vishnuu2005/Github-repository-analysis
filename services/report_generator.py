@@ -10,6 +10,24 @@ from typing import Any
 import pandas as pd
 from fpdf import FPDF
 
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def sanitize_spreadsheet_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection in exported string cells."""
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return f"'{value}"
+    return value
+
+
+def _sanitize_dataframe_for_export(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return df
+    clean = df.copy()
+    for col in clean.select_dtypes(include=["object", "string"]).columns:
+        clean[col] = clean[col].map(sanitize_spreadsheet_cell)
+    return clean
+
 
 def _safe_text(text: Any) -> str:
     """Sanitize text for Latin-1 FPDF built-in fonts."""
@@ -21,7 +39,7 @@ def generate_csv_report(repo_df: pd.DataFrame) -> bytes:
     """Generate a UTF-8 CSV report of repository metrics."""
     if repo_df.empty:
         return b"repo,description,stars,forks,commits,pull_requests,issues,health_score\n"
-    return repo_df.to_csv(index=False).encode("utf-8")
+    return _sanitize_dataframe_for_export(repo_df).to_csv(index=False).encode("utf-8")
 
 
 def generate_json_report(bundle: dict[str, Any]) -> bytes:
@@ -108,9 +126,10 @@ def generate_excel_report(bundle: dict[str, Any]) -> bytes:
     ]
     health_df = pd.DataFrame(health_rows)
 
+    safe_repo_df = _sanitize_dataframe_for_export(repo_df)
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        summary_df.to_excel(writer, sheet_name="Overview", index=False)
-        (repo_df if not repo_df.empty else pd.DataFrame({"Notice": ["No repositories"]})).to_excel(
+        _sanitize_dataframe_for_export(summary_df).to_excel(writer, sheet_name="Overview", index=False)
+        (safe_repo_df if not safe_repo_df.empty else pd.DataFrame({"Notice": ["No repositories"]})).to_excel(
             writer, sheet_name="Repositories", index=False
         )
         (lang_summary if not lang_summary.empty else pd.DataFrame({"Notice": ["No language data"]})).to_excel(
