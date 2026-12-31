@@ -75,3 +75,10 @@ def parse_iso_datetime(value: str | None) -> datetime | None:
         return dt.astimezone(timezone.utc)
     except ValueError:
         return None
+
+
+def clamp_int(value: int, min_val: int, max_val: int) -> int:
+    """Clamp an integer value to the inclusive [min_val, max_val] range."""
+    if min_val > max_val:
+        raise ValueError("min_val cannot exceed max_val")
+    return max(min_val, min(int(value), max_val))
