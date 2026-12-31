@@ -330,3 +330,16 @@ def test_effective_max_workers_throttles_when_low_quota(temp_cache):
     assert client.effective_max_workers() == 1
     client.rate_limit.core = RateLimitBucket(limit=5000, remaining=4000)
     assert client.effective_max_workers() >= 1
+
+
+def test_conditional_etag_304_reuses_cached_data(temp_cache):
+    session = MagicMock()
+    r200 = _mock_response(200, json_data={"login": "octocat"}, headers={"ETag": '"abc"', "X-RateLimit-Limit": "60", "X-RateLimit-Remaining": "59"})
+    r304 = _mock_response(304, json_data=None, headers={"X-RateLimit-Limit": "60", "X-RateLimit-Remaining": "59"})
+    session.request.side_effect = [r200, r304]
+
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    data1, status1, from_etag1 = client.get_with_etag("/users/octocat")
+    data2, status2, from_etag2 = client.get_with_etag("/users/octocat")
+    assert (status1, from_etag1, data1["login"]) == (200, False, "octocat")
+    assert (status2, from_etag2, data2["login"]) == (200, True, "octocat")

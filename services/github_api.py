@@ -211,6 +211,32 @@ class GitHubClient:
             raise ValueError(f"Invalid GitHub repository '{repo}': {res}")
         return clean_owner, res
 
+    def get_with_etag(self, endpoint: str, cache_namespace: str = "etag") -> tuple[Any, int, bool]:
+        """Perform a conditional GET with If-None-Match so 304 responses cost zero quota."""
+        url = endpoint if endpoint.startswith("http") else f"{self.config.github_api_base}{endpoint}"
+        cache_id = f"{url}|auth={self.is_authenticated}"
+        cached = self.cache.get(cache_namespace, cache_id)
+        extra_headers: dict[str, str] = {}
+        if isinstance(cached, dict) and cached.get("etag"):
+            extra_headers["If-None-Match"] = cached["etag"]
+
+        headers = {**self._headers(), **extra_headers}
+        with self._stats_lock:
+            self.api_requests_made += 1
+        resp = self.session.request("GET", url, headers=headers, timeout=self.config.request_timeout)
+        self._update_rate_limit(resp)
+        if resp.status_code == 304 and isinstance(cached, dict):
+            with self._stats_lock:
+                self.cache_hits += 1
+            return cached.get("data"), 200, True
+        if resp.ok:
+            data = resp.json()
+            etag = resp.headers.get("ETag")
+            if etag:
+                self.cache.set(cache_namespace, cache_id, {"etag": etag, "data": data})
+            return data, resp.status_code, False
+        return None, resp.status_code, False
+
     def _headers(self) -> dict[str, str]:
         headers = {
             "Accept": "application/vnd.github+json",
