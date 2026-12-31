@@ -730,6 +730,18 @@ class GitHubClient:
             return [str(t) for t in (data.get("names") or [])]
         return []
 
+    def get_repo_weekly_commit_activity(
+        self, owner: str, repo: str, use_cache: bool = True
+    ) -> dict[str, Any]:
+        """Fetch 52-week commit activity stats (/stats/commit_activity), handling HTTP 202."""
+        owner, repo = self._validate_owner_repo(owner, repo)
+        data, status = self._get_json(f"/repos/{owner}/{repo}/stats/commit_activity", use_cache=use_cache)
+        if status == 202:
+            return {"available": False, "pending": True, "weeks": []}
+        if status == 200 and isinstance(data, list):
+            return {"available": True, "pending": False, "weeks": data}
+        return {"available": False, "pending": False, "weeks": []}
+
     def get_repo_languages(self, owner: str, repo: str, use_cache: bool = True) -> dict[str, int] | None:
         """Fetch byte counts per programming language for a repository."""
         owner, repo = self._validate_owner_repo(owner, repo)

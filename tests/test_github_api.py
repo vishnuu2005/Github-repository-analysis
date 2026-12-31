@@ -383,3 +383,16 @@ def test_get_repo_topics(temp_cache):
     client = GitHubClient(token=None, cache=temp_cache, session=session)
     topics = client.get_repo_topics("vishnuu2005", "RepoPulse", use_cache=False)
     assert topics == ["python", "streamlit"]
+
+
+def test_get_repo_weekly_commit_activity_202_and_200(temp_cache):
+    session = MagicMock()
+    session.request.side_effect = [
+        _mock_response(202, json_data={}),
+        _mock_response(200, json_data=[{"week": 1700000000, "total": 5}]),
+    ]
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    pending = client.get_repo_weekly_commit_activity("octocat", "demo", use_cache=False)
+    ready = client.get_repo_weekly_commit_activity("octocat", "demo", use_cache=False)
+    assert pending["pending"] is True
+    assert ready["available"] is True and ready["weeks"][0]["total"] == 5
