@@ -49,7 +49,9 @@ def build_commit_dataframe(
             if dt is None:
                 continue
 
-            contributor = gh_author.get("login") or author_info.get("name") or "Unknown"
+            login = gh_author.get("login") if isinstance(gh_author, dict) else None
+            author_name = author_info.get("name") if isinstance(author_info, dict) else None
+            contributor = (login or author_name or "Unknown").strip() or "Unknown"
             message = (commit_info.get("message") or "").splitlines()[0][:120]
 
             rows.append(

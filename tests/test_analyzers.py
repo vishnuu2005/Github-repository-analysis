@@ -45,6 +45,25 @@ def test_commit_deduplication_and_summary():
     assert summary["active_days"] == 2
 
 
+def test_commit_handles_null_author_fields():
+    repo_details = {
+        "demo": {
+            "commits": PaginatedResult(
+                items=[
+                    {
+                        "sha": "null1",
+                        "commit": {"author": {"name": "", "date": "2026-01-10T10:00:00Z"}, "message": "x"},
+                        "author": {"login": None},
+                    }
+                ],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_commit_dataframe(repo_details)
+    assert df.iloc[0]["contributor"] == "Unknown"
+
+
 def test_pr_statistics_and_merge_rate():
     repo_details = {
         "demo": {
