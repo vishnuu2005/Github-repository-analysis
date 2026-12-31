@@ -190,6 +190,16 @@ def test_parse_retry_after_supports_int_and_http_date():
     assert GitHubClient._parse_retry_after(None, 2) == 8.0
 
 
+def test_rate_limit_bucket_remaining_pct_and_reset():
+    import time as _time
+
+    from services.github_api import RateLimitBucket
+
+    bucket = RateLimitBucket(limit=5000, remaining=1000, reset_at=int(_time.time()) + 120)
+    assert bucket.remaining_pct == 20.0
+    assert 100 <= bucket.seconds_until_reset <= 125
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})
