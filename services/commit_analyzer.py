@@ -228,3 +228,45 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             else pd.DataFrame(columns=["commit_type", "commits"])
         ),
     }
+
+
+def compute_weekend_commit_ratio(df: pd.DataFrame) -> float | None:
+    """Return the percentage of commits made on Saturday or Sunday."""
+    if df.empty or "weekday_num" not in df.columns:
+        return None
+    weekend = int(df["weekday_num"].isin([5, 6]).sum())
+    return round((weekend / len(df)) * 100.0, 1)
+
+
+def compute_conventional_commit_rate(df: pd.DataFrame) -> float | None:
+    """Return percentage of commits following Conventional Commits format."""
+    if df.empty or "commit_type" not in df.columns:
+        return None
+    conventional = int((df["commit_type"] != "other").sum())
+    return round((conventional / len(df)) * 100.0, 1)
+
+
+def get_peak_commit_hour(df: pd.DataFrame) -> int | None:
+    """Return the UTC hour (0-23) with the highest commit count."""
+    if df.empty or "hour" not in df.columns:
+        return None
+    counts = df["hour"].dropna().value_counts()
+    if counts.empty:
+        return None
+    return int(counts.index[0])
+
+
+def compute_avg_message_length(df: pd.DataFrame) -> float | None:
+    """Return the average character length of commit subject lines."""
+    if df.empty or "message" not in df.columns:
+        return None
+    lengths = df["message"].fillna("").astype(str).str.len()
+    return round(float(lengths.mean()), 1)
+
+
+def count_breaking_commits(df: pd.DataFrame) -> int:
+    """Count commits indicating breaking changes via `!:` or BREAKING CHANGE."""
+    if df.empty or "message" not in df.columns:
+        return 0
+    pattern = r"(?:^[a-z]+(?:\([^)]+\))?!:|BREAKING CHANGE)"
+    return int(df["message"].fillna("").astype(str).str.contains(pattern, case=False, regex=True).sum())

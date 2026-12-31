@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pandas as pd
@@ -169,3 +170,41 @@ def summarize_prs(df: pd.DataFrame) -> dict[str, Any]:
         "by_repo": by_repo,
         "by_contributor": by_contrib,
     }
+
+
+def classify_pr_turnaround(hours: float | None) -> str:
+    """Classify PR merge turnaround time into fast/moderate/slow/stale/unknown."""
+    if hours is None or hours < 0:
+        return "unknown"
+    if hours < 4:
+        return "fast"
+    if hours < 24:
+        return "moderate"
+    if hours < 72:
+        return "slow"
+    return "stale"
+
+
+def compute_draft_pr_ratio(df: pd.DataFrame) -> float | None:
+    """Return the percentage of pull requests marked as draft."""
+    if df.empty or "draft" not in df.columns:
+        return None
+    drafts = int(df["draft"].astype(bool).sum())
+    return round((drafts / len(df)) * 100.0, 1)
+
+
+def count_stale_open_prs(
+    df: pd.DataFrame,
+    stale_days: int = 30,
+    reference_time: datetime | None = None,
+) -> int:
+    """Count open pull requests older than stale_days."""
+    if df.empty or "status" not in df.columns or "created_at" not in df.columns:
+        return 0
+    now = reference_time or datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=stale_days)
+    open_df = df[df["status"] == "open"]
+    if open_df.empty:
+        return 0
+    created = pd.to_datetime(open_df["created_at"], utc=True, errors="coerce")
+    return int((created < cutoff).sum())

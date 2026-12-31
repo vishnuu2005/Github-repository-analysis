@@ -284,3 +284,56 @@ class SQLiteCache:
             "fork_delta": latest["total_forks"] - prev["total_forks"],
             "health_delta": health_delta,
         }
+
+
+    def count_by_namespace(self) -> dict[str, int]:
+        """Return active cache entry counts grouped by namespace."""
+        now = time.time()
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT namespace, COUNT(*) AS cnt
+                FROM api_cache
+                WHERE expires_at >= ?
+                GROUP BY namespace
+                """,
+                (now,),
+            ).fetchall()
+        return {str(row["namespace"]): int(row["cnt"]) for row in rows}
+
+
+    def has_valid_entry(self, namespace: str, identifier: str) -> bool:
+        """Return True if an unexpired cache entry exists for namespace/identifier."""
+        key = self.make_key(namespace, identifier)
+        now = time.time()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM api_cache WHERE cache_key = ? AND expires_at >= ?",
+                (key, now),
+            ).fetchone()
+        return row is not None
+
+
+    def delete(self, namespace: str, identifier: str) -> bool:
+        """Delete a single cache entry and return True if a row was removed."""
+        key = self.make_key(namespace, identifier)
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM api_cache WHERE cache_key = ?", (key,))
+            conn.commit()
+            return cur.rowcount > 0
+
+
+    def get_latest_snapshot(self, username: str) -> dict[str, Any] | None:
+        """Return the most recent recorded analysis snapshot for a username."""
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT username, analyzed_at, repo_count, total_stars, total_forks, avg_health_score
+                FROM analysis_history
+                WHERE username = ?
+                ORDER BY analyzed_at DESC
+                LIMIT 1
+                """,
+                (username.lower(),),
+            ).fetchone()
+        return dict(row) if row is not None else None

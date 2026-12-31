@@ -315,3 +315,17 @@ def generate_markdown_report(bundle: dict[str, Any]) -> bytes:
             lines.append(f"- **{lrow['language']}**: {lrow['share_pct']}% ({int(lrow['repo_count'])} repos)")
 
     return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def generate_issues_csv_report(issue_df: pd.DataFrame) -> bytes:
+    """Generate a UTF-8 CSV report of issue analytics."""
+    if issue_df.empty:
+        return b"repo,number,state,created_at,closed_at,time_to_close_hours\n"
+    return _sanitize_dataframe_for_export(issue_df).to_csv(index=False).encode("utf-8")
+
+
+def generate_prs_csv_report(pr_df: pd.DataFrame) -> bytes:
+    """Generate a UTF-8 CSV report of pull request analytics."""
+    if pr_df.empty:
+        return b"repo,number,title,author,status,created_at,merged_at,time_to_merge_hours\n"
+    return _sanitize_dataframe_for_export(pr_df).to_csv(index=False).encode("utf-8")

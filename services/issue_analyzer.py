@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pandas as pd
@@ -81,3 +82,44 @@ def summarize_issues(df: pd.DataFrame) -> dict[str, Any]:
         "resolution_rate_pct": res_rate,
         "avg_time_to_close_hours": avg_close,
     }
+
+
+def compute_issue_label_counts(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
+    """Return top issue labels sorted by descending frequency."""
+    if df.empty or "labels" not in df.columns:
+        return pd.DataFrame(columns=["label", "count"])
+    counts: dict[str, int] = {}
+    for label_list in df["labels"]:
+        if isinstance(label_list, list):
+            for lbl in label_list:
+                if lbl:
+                    counts[lbl] = counts.get(lbl, 0) + 1
+    if not counts:
+        return pd.DataFrame(columns=["label", "count"])
+    out = pd.DataFrame([{"label": k, "count": v} for k, v in counts.items()])
+    return out.sort_values(["count", "label"], ascending=[False, True]).head(top_n).reset_index(drop=True)
+
+
+def compute_median_issue_close_hours(df: pd.DataFrame) -> float | None:
+    """Return median time-to-close in hours for closed issues."""
+    if df.empty or "time_to_close_hours" not in df.columns:
+        return None
+    vals = df["time_to_close_hours"].dropna()
+    return round(float(vals.median()), 2) if not vals.empty else None
+
+
+def count_stale_open_issues(
+    df: pd.DataFrame,
+    stale_days: int = 60,
+    reference_time: datetime | None = None,
+) -> int:
+    """Count open issues older than stale_days."""
+    if df.empty or "state" not in df.columns or "created_at" not in df.columns:
+        return 0
+    now = reference_time or datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=stale_days)
+    open_df = df[df["state"] == "open"]
+    if open_df.empty:
+        return 0
+    created = pd.to_datetime(open_df["created_at"], utc=True, errors="coerce")
+    return int((created < cutoff).sum())

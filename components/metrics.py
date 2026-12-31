@@ -118,3 +118,8 @@ def require_analysis_data() -> dict[str, Any] | None:
 def get_plotly_template() -> str:
     """Return the active Plotly template based on current theme."""
     return "plotly_white" if st.session_state.get("theme", "dark") == "light" else "plotly_dark"
+
+
+def format_badge_html(text: str) -> str:
+    """Build sanitized HTML for an inline RepoPulse pill badge."""
+    return f'<span class="rp-badge">{html.escape(str(text))}</span>'

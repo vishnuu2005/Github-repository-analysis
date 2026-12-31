@@ -75,3 +75,48 @@ def parse_iso_datetime(value: str | None) -> datetime | None:
         return dt.astimezone(timezone.utc)
     except ValueError:
         return None
+
+
+def format_duration_hours(hours: float | int | None) -> str:
+    """Format a duration in hours into a concise human-readable string."""
+    if hours is None or hours < 0:
+        return "N/A"
+    val = float(hours)
+    if val < 1.0:
+        return f"{round(val * 60)}m"
+    if val < 24.0:
+        return f"{val:.1f}h"
+    days = int(val // 24)
+    rem_hours = round(val % 24)
+    if rem_hours == 24:
+        days += 1
+        rem_hours = 0
+    return f"{days}d {rem_hours}h" if rem_hours else f"{days}d"
+
+
+def truncate_text(text: str | None, max_length: int = 80, suffix: str = "...") -> str:
+    """Truncate text to max_length characters, appending suffix if shortened."""
+    if not text:
+        return ""
+    cleaned = str(text).strip()
+    if max_length <= 0:
+        return ""
+    if len(cleaned) <= max_length:
+        return cleaned
+    if len(suffix) >= max_length:
+        return cleaned[:max_length]
+    return cleaned[: max_length - len(suffix)].rstrip() + suffix
+
+
+def sanitize_filename(name: str, replacement: str = "_") -> str:
+    """Sanitize a string for safe use as a cross-platform filename."""
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', replacement, str(name or "").strip())
+    cleaned = cleaned.strip(". ")
+    return cleaned or "report"
+
+
+def clamp_int(value: int, min_val: int, max_val: int) -> int:
+    """Clamp an integer value to the inclusive [min_val, max_val] range."""
+    if min_val > max_val:
+        raise ValueError("min_val cannot exceed max_val")
+    return max(min_val, min(int(value), max_val))
