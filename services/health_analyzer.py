@@ -184,3 +184,21 @@ def assess_repository_health(
         "unavailable_checks": unavailable,
         "suggestions": suggestions,
     }
+
+
+def compute_portfolio_adoption(health_results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute portfolio-wide adoption rates for docs, licenses, tests, and CI/CD."""
+    total = len(health_results)
+    if total == 0:
+        return {"total_repos": 0, "license_pct": 0.0, "tests_pct": 0.0, "cicd_pct": 0.0, "docs_pct": 0.0}
+    docs_ok = sum(1 for h in health_results if h["breakdown"]["documentation"]["score"] >= 12)
+    lic_ok = sum(1 for h in health_results if h["breakdown"]["license"]["score"] > 0)
+    tests_ok = sum(1 for h in health_results if h["breakdown"]["test_configuration"]["score"] > 0)
+    ci_ok = sum(1 for h in health_results if h["breakdown"]["cicd_configuration"]["score"] > 0)
+    return {
+        "total_repos": total,
+        "docs_pct": round((docs_ok / total) * 100.0, 1),
+        "license_pct": round((lic_ok / total) * 100.0, 1),
+        "tests_pct": round((tests_ok / total) * 100.0, 1),
+        "cicd_pct": round((ci_ok / total) * 100.0, 1),
+    }
