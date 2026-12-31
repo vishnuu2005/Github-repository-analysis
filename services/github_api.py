@@ -490,6 +490,13 @@ class GitHubClient:
             return self._verified_user
         return {"authenticated": False, "login": None, "name": None}
 
+    def has_sufficient_quota(self, resource: str = "core", min_remaining: int = 5) -> bool:
+        """Return True if the specified rate-limit bucket has enough remaining quota."""
+        bucket: RateLimitBucket = getattr(self.rate_limit, resource, self.rate_limit.core)
+        if bucket.remaining is None:
+            return True
+        return bucket.remaining >= min_remaining
+
     def get_rate_limit(self, use_cache: bool = False) -> RateLimitInfo:
         """Fetch live core, search, and GraphQL rate limits from GitHub /rate_limit."""
         try:

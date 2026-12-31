@@ -200,6 +200,15 @@ def test_rate_limit_bucket_remaining_pct_and_reset():
     assert 100 <= bucket.seconds_until_reset <= 125
 
 
+def test_has_sufficient_quota_checks_bucket(temp_cache):
+    from services.github_api import RateLimitBucket
+
+    client = GitHubClient(token=None, cache=temp_cache)
+    assert client.has_sufficient_quota("core", 5) is True
+    client.rate_limit.core = RateLimitBucket(limit=60, remaining=2)
+    assert client.has_sufficient_quota("core", 5) is False
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})
