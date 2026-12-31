@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import requests
@@ -155,6 +156,21 @@ class GitHubClient:
         self._stats_lock = threading.Lock()
 
     @staticmethod
+    def _parse_retry_after(retry_after: str | None, attempt: int) -> float:
+        if retry_after:
+            if retry_after.strip().isdigit():
+                return float(min(max(int(retry_after.strip()), 1), 15))
+            try:
+                target = parsedate_to_datetime(retry_after)
+                if target.tzinfo is None:
+                    target = target.replace(tzinfo=timezone.utc)
+                delta = (target - datetime.now(timezone.utc)).total_seconds()
+                return float(min(max(delta, 1.0), 15.0))
+            except (TypeError, ValueError):
+                pass
+        return float(min(2.0 * (2**attempt), 15.0))
+
+    @staticmethod
     def _build_session() -> requests.Session:
         sess = requests.Session()
         adapter = HTTPAdapter(pool_connections=10, pool_maxsize=10)
@@ -261,11 +277,7 @@ class GitHubClient:
                     is_primary_rl = remaining == "0" or "rate limit exceeded" in body_text
 
                     if is_secondary:
-                        wait_s = (
-                            min(int(retry_after), 15)
-                            if (retry_after and retry_after.isdigit())
-                            else min(2.0 * (2**attempt), 15.0)
-                        )
+                        wait_s = self._parse_retry_after(retry_after, attempt)
                         if attempt < self.config.max_retries:
                             logger.warning(
                                 "Secondary rate limit (%s) on %s; waiting %.1fs (attempt %d/%d)",
