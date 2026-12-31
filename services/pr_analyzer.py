@@ -73,6 +73,8 @@ def build_pr_dataframe(
 
     df = pd.DataFrame(rows)
     if not df.empty:
+        created_series = pd.to_datetime(df["created_at"], utc=True, errors="coerce")
+        df["month"] = created_series.dt.strftime("%Y-%m")
         df = df.sort_values("created_at", ascending=False).reset_index(drop=True)
 
     metadata = {

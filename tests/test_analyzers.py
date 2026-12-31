@@ -407,3 +407,16 @@ def test_vectorized_commit_columns_match_expected_fields():
     assert df.iloc[0]["month"] == "2026-03"
     assert df.iloc[0]["weekday"] == "Wednesday"
     assert int(df.iloc[0]["hour"]) == 15
+
+
+def test_pr_dataframe_month_column_vectorized():
+    details = {
+        "r": {
+            "pulls": PaginatedResult(
+                items=[{"number": 7, "state": "open", "created_at": "2026-05-19T11:00:00Z", "user": {"login": "dev"}}],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_pr_dataframe(details)
+    assert df.iloc[0]["month"] == "2026-05"
