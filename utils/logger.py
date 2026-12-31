@@ -12,7 +12,9 @@ _TOKEN_PATTERNS = [
     re.compile(r"(gh[pousr]_[A-Za-z0-9_]{10,})"),
     re.compile(r"(github_pat_[A-Za-z0-9_]{10,})"),
     re.compile(r"(Bearer\s+)[A-Za-z0-9_\-\.]+", re.IGNORECASE),
+    re.compile(r"(Basic\s+)[A-Za-z0-9+/=]{8,}", re.IGNORECASE),
     re.compile(r"(token\s+)[A-Za-z0-9_\-\.]+", re.IGNORECASE),
+    re.compile(r"([?&](?:access_token|token)=)[^&\s]+", re.IGNORECASE),
 ]
 
 
@@ -39,11 +41,9 @@ def redact_secrets(text: str) -> str:
     """Replace any token-like substrings with a redacted placeholder."""
     sanitized = text
     for pattern in _TOKEN_PATTERNS:
-        if pattern.groups >= 1 and sanitized != text:
-            pass
         sanitized = pattern.sub(
             lambda m: f"{m.group(1)}***REDACTED***"
-            if m.lastindex and m.group(1).lower().startswith(("bearer", "token"))
+            if m.lastindex and m.group(1).lower().startswith(("bearer", "basic", "token", "?", "&"))
             else "***REDACTED***",
             sanitized,
         )
