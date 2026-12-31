@@ -247,3 +247,31 @@ class SQLiteCache:
                 item["metadata"] = {}
             results.append(item)
         return results
+
+    def get_user_history_delta(self, username: str) -> dict[str, Any] | None:
+        """Compare the latest two recorded snapshots for a username."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT repo_count, total_stars, total_forks, avg_health_score, analyzed_at
+                FROM analysis_history
+                WHERE username = ?
+                ORDER BY analyzed_at DESC
+                LIMIT 2
+                """,
+                (username.lower(),),
+            ).fetchall()
+        if len(rows) < 2:
+            return None
+        latest, prev = dict(rows[0]), dict(rows[1])
+        health_delta = (
+            round(latest["avg_health_score"] - prev["avg_health_score"], 1)
+            if latest["avg_health_score"] is not None and prev["avg_health_score"] is not None
+            else None
+        )
+        return {
+            "repo_delta": latest["repo_count"] - prev["repo_count"],
+            "star_delta": latest["total_stars"] - prev["total_stars"],
+            "fork_delta": latest["total_forks"] - prev["total_forks"],
+            "health_delta": health_delta,
+        }

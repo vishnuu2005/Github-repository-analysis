@@ -16,3 +16,13 @@ def test_sqlite_cache_ttl_expiration(temp_cache):
     assert temp_cache.get("rest", "short") == {"ok": True}
     time.sleep(1.1)
     assert temp_cache.get("rest", "short") is None
+
+
+def test_sqlite_cache_user_history_delta(temp_cache):
+    temp_cache.record_analysis("vishnuu2005", repo_count=10, total_stars=20, total_forks=5, avg_health_score=70.0)
+    temp_cache.record_analysis("vishnuu2005", repo_count=14, total_stars=25, total_forks=7, avg_health_score=78.5)
+    delta = temp_cache.get_user_history_delta("vishnuu2005")
+    assert delta is not None
+    assert delta["repo_delta"] == 4
+    assert delta["star_delta"] == 5
+    assert delta["health_delta"] == 8.5
