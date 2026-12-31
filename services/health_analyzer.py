@@ -202,3 +202,12 @@ def compute_portfolio_adoption(health_results: list[dict[str, Any]]) -> dict[str
         "tests_pct": round((tests_ok / total) * 100.0, 1),
         "cicd_pct": round((ci_ok / total) * 100.0, 1),
     }
+
+
+def health_score_to_badge_label(score: int | float) -> str:
+    """Map a 0-100 health score to a concise status badge label."""
+    if score >= 75:
+        return "Healthy"
+    if score >= 50:
+        return "Needs Attention"
+    return "At Risk"
