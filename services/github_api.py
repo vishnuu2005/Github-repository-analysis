@@ -636,6 +636,15 @@ class GitHubClient:
             return {"total_count": 0, "items": []}
         return data
 
+    def get_user_gists(self, username: str, max_pages: int = 1, use_cache: bool = True) -> PaginatedResult:
+        """Fetch public gists created by a GitHub user."""
+        username = self._validate_owner(username)
+        return self._get_paginated(
+            f"/users/{username}/gists",
+            max_pages=max_pages,
+            use_cache=use_cache,
+        )
+
     def get_user_orgs(self, username: str, use_cache: bool = True) -> PaginatedResult:
         """Fetch public organization memberships for a GitHub user."""
         username = self._validate_owner(username)
