@@ -224,3 +224,12 @@ def collect_top_recommendations(
         for sugg in item.get("suggestions") or []:
             counts[sugg] = counts.get(sugg, 0) + 1
     return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
+
+
+def health_score_to_badge_label(score: int | float) -> str:
+    """Map a 0-100 health score to a concise status badge label."""
+    if score >= 75:
+        return "Healthy"
+    if score >= 50:
+        return "Needs Attention"
+    return "At Risk"
