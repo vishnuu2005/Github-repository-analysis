@@ -66,3 +66,16 @@ def get_config() -> AppConfig:
     validate_api_base_url(cfg.github_api_base)
     validate_api_base_url(cfg.github_graphql_url)
     return cfg
+
+
+def parse_env_bool(name: str, default: bool = False) -> bool:
+    """Parse a boolean environment variable with a safe fallback."""
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    cleaned = raw.strip().lower()
+    if cleaned in {"1", "true", "yes", "on"}:
+        return True
+    if cleaned in {"0", "false", "no", "off"}:
+        return False
+    return default
