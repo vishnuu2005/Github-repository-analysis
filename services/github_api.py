@@ -455,7 +455,13 @@ class GitHubClient:
 
             page_data = resp.json()
             if not isinstance(page_data, list):
-                break
+                return PaginatedResult(
+                    items=items,
+                    available=bool(items),
+                    truncated=bool(items),
+                    error=None if items else "Unexpected non-list API response",
+                    pages_fetched=pages_fetched,
+                )
             items.extend(page_data)
             pages_fetched += 1
 
