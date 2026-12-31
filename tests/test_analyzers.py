@@ -392,3 +392,18 @@ def test_language_analyzer_empty_portfolio_and_per_repo_shares():
         {"app": {"languages": {"Python": 750, "HTML": 250}}},
     )
     assert round(res["per_repo"]["share_pct"].sum(), 1) == 100.0
+
+
+def test_vectorized_commit_columns_match_expected_fields():
+    details = {
+        "r": {
+            "commits": PaginatedResult(
+                items=[{"sha": "v1", "commit": {"author": {"name": "A", "date": "2026-03-04T15:30:00Z"}, "message": "perf: vectorize"}}],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_commit_dataframe(details)
+    assert df.iloc[0]["month"] == "2026-03"
+    assert df.iloc[0]["weekday"] == "Wednesday"
+    assert int(df.iloc[0]["hour"]) == 15
