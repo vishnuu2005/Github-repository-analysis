@@ -1,0 +1,83 @@
+"""Issue analytics service for RepoPulse (strictly excludes pull requests)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pandas as pd
+
+from services.github_api import PaginatedResult
+from utils.validators import parse_iso_datetime
+
+
+def build_issue_dataframe(
+    repo_details: dict[str, dict[str, Any]],
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Build a deduplicated Issue DataFrame excluding pull requests."""
+    rows: list[dict[str, Any]] = []
+    seen_keys: set[tuple[str, int]] = set()
+    unavailable_repos: list[str] = []
+
+    for repo_name, detail in repo_details.items():
+        issues_res: PaginatedResult | dict[str, Any] = detail.get("issues")
+        if isinstance(issues_res, dict):
+            issues_res = PaginatedResult(**issues_res)
+        if not issues_res or not issues_res.available:
+            unavailable_repos.append(repo_name)
+            continue
+
+        for item in issues_res.items:
+            if "pull_request" in item:
+                continue
+            number = item.get("number")
+            if number is None or (repo_name, number) in seen_keys:
+                continue
+            seen_keys.add((repo_name, number))
+
+            created_dt = parse_iso_datetime(item.get("created_at"))
+            closed_dt = parse_iso_datetime(item.get("closed_at"))
+            tt_close = (
+                max((closed_dt - created_dt).total_seconds() / 3600.0, 0.0)
+                if created_dt and closed_dt
+                else None
+            )
+            labels = [str(lbl.get("name", "")) for lbl in (item.get("labels") or []) if isinstance(lbl, dict)]
+            rows.append(
+                {
+                    "repo": repo_name,
+                    "number": number,
+                    "state": item.get("state", "open"),
+                    "created_at": created_dt,
+                    "closed_at": closed_dt,
+                    "time_to_close_hours": tt_close,
+                    "labels": labels,
+                }
+            )
+
+    df = pd.DataFrame(rows)
+    return df, {"total_issues": len(df), "unavailable_repos": unavailable_repos}
+
+
+def summarize_issues(df: pd.DataFrame) -> dict[str, Any]:
+    """Compute issue resolution rate, open/closed totals, and average close time."""
+    if df.empty:
+        return {
+            "total_issues": 0,
+            "open_issues": 0,
+            "closed_issues": 0,
+            "resolution_rate_pct": None,
+            "avg_time_to_close_hours": None,
+        }
+    total = int(len(df))
+    open_cnt = int((df["state"] == "open").sum())
+    closed_cnt = int((df["state"] == "closed").sum())
+    res_rate = round((closed_cnt / total) * 100.0, 1) if total > 0 else None
+    close_times = df["time_to_close_hours"].dropna()
+    avg_close = round(float(close_times.mean()), 2) if not close_times.empty else None
+    return {
+        "total_issues": total,
+        "open_issues": open_cnt,
+        "closed_issues": closed_cnt,
+        "resolution_rate_pct": res_rate,
+        "avg_time_to_close_hours": avg_close,
+    }
