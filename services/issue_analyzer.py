@@ -81,3 +81,19 @@ def summarize_issues(df: pd.DataFrame) -> dict[str, Any]:
         "resolution_rate_pct": res_rate,
         "avg_time_to_close_hours": avg_close,
     }
+
+
+def compute_issue_label_counts(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
+    """Return top issue labels sorted by descending frequency."""
+    if df.empty or "labels" not in df.columns:
+        return pd.DataFrame(columns=["label", "count"])
+    counts: dict[str, int] = {}
+    for label_list in df["labels"]:
+        if isinstance(label_list, list):
+            for lbl in label_list:
+                if lbl:
+                    counts[lbl] = counts.get(lbl, 0) + 1
+    if not counts:
+        return pd.DataFrame(columns=["label", "count"])
+    out = pd.DataFrame([{"label": k, "count": v} for k, v in counts.items()])
+    return out.sort_values(["count", "label"], ascending=[False, True]).head(top_n).reset_index(drop=True)
