@@ -340,3 +340,22 @@ def test_health_weights_sum_to_100_and_grade_boundaries():
     low = assess_repository_health({"name": "low", "has_issues": False, "pushed_at": "2020-01-01T00:00:00Z"}, base_detail, reference_time=ref)
     assert low["grade"] == "Needs Attention"
     assert low["breakdown"]["issue_management"]["score"] == 8
+
+
+def test_commit_heatmap_shape_and_weekday_order():
+    details = {
+        "r": {
+            "commits": PaginatedResult(
+                items=[
+                    {"sha": "s1", "commit": {"author": {"name": "a", "date": "2026-01-05T08:00:00Z"}, "message": "feat: x"}},
+                    {"sha": "s2", "commit": {"author": {"name": "a", "date": "2026-01-11T22:00:00Z"}, "message": "fix: y"}},
+                ],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_commit_dataframe(details)
+    summary = summarize_commits(df)
+    assert summary["heatmap"].shape == (7, 24)
+    assert list(summary["heatmap"].index)[0] == "Monday"
+    assert list(summary["heatmap"].index)[-1] == "Sunday"
