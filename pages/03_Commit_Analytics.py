@@ -48,7 +48,7 @@ with c2:
 with c3:
     kpi_card("Active Days", summary["active_days"], f"Avg {summary['avg_commits_per_active_day']}/day")
 with c4:
-    kpi_card("Most Active Day", summary["most_active_weekday"] or "N/A", summary["most_active_day"] or "")
+    kpi_card("Longest / Current Streak", f"{summary.get('longest_streak_days', 0)}d / {summary.get('current_streak_days', 0)}d", summary["most_active_weekday"] or "")
 
 granularity = st.radio("Trend Granularity", ["Daily", "Weekly", "Monthly"], horizontal=True)
 if granularity == "Daily":
@@ -85,6 +85,20 @@ with col2:
             y="contributor",
             title="Commits by Contributor",
             template=template,
+        ),
+        width="stretch",
+    )
+
+by_type = summary.get("by_type")
+if by_type is not None and not by_type.empty:
+    st.plotly_chart(
+        chart_horizontal_bar(
+            by_type,
+            x="commits",
+            y="commit_type",
+            title="Commits by Conventional Commit Type",
+            template=template,
+            height=300,
         ),
         width="stretch",
     )
