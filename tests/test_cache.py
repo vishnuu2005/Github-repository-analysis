@@ -51,3 +51,11 @@ def test_sqlite_cache_busy_timeout_configured(temp_cache):
     with temp_cache._connect() as conn:
         timeout_ms = conn.execute("PRAGMA busy_timeout").fetchone()[0]
     assert int(timeout_ms) >= 5000
+
+
+def test_namespace_ttl_defaults():
+    from utils.config import get_namespace_ttl
+
+    assert get_namespace_ttl("events") == 300
+    assert get_namespace_ttl("graphql") == 7200
+    assert get_namespace_ttl("unknown", 1234) == 1234

@@ -14,7 +14,7 @@ import requests
 from requests.adapters import HTTPAdapter
 
 from database.cache import SQLiteCache
-from utils.config import get_config
+from utils.config import get_config, get_namespace_ttl
 from utils.logger import get_logger, redact_secrets
 from utils.validators import validate_github_username, validate_repo_name
 
@@ -393,7 +393,7 @@ class GitHubClient:
 
         data = resp.json()
         if use_cache:
-            self.cache.set(cache_namespace, cache_id, {"data": data, "status": resp.status_code})
+            self.cache.set(cache_namespace, cache_id, {"data": data, "status": resp.status_code}, ttl_seconds=get_namespace_ttl(cache_namespace, self.config.cache_ttl_seconds))
         return data, resp.status_code
 
     def _get_paginated(

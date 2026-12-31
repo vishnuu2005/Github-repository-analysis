@@ -46,6 +46,20 @@ def validate_api_base_url(url: str) -> str:
     raise ValueError(f"Insecure GITHUB_API_BASE '{url}': HTTPS is required.")
 
 
+CACHE_TTL_BY_NAMESPACE: dict[str, int] = {
+    "events": 300,
+    "search": 600,
+    "rest": 3600,
+    "paginated": 3600,
+    "graphql": 7200,
+}
+
+
+def get_namespace_ttl(namespace: str, default_ttl: int = 3600) -> int:
+    """Return recommended TTL in seconds for a cache namespace."""
+    return CACHE_TTL_BY_NAMESPACE.get(namespace, default_ttl)
+
+
 def get_config() -> AppConfig:
     """Return an immutable AppConfig instance with validated API endpoints."""
     cfg = AppConfig()
