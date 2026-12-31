@@ -75,3 +75,17 @@ def parse_iso_datetime(value: str | None) -> datetime | None:
         return dt.astimezone(timezone.utc)
     except ValueError:
         return None
+
+
+def truncate_text(text: str | None, max_length: int = 80, suffix: str = "...") -> str:
+    """Truncate text to max_length characters, appending suffix if shortened."""
+    if not text:
+        return ""
+    cleaned = str(text).strip()
+    if max_length <= 0:
+        return ""
+    if len(cleaned) <= max_length:
+        return cleaned
+    if len(suffix) >= max_length:
+        return cleaned[:max_length]
+    return cleaned[: max_length - len(suffix)].rstrip() + suffix
