@@ -380,3 +380,15 @@ def test_pr_contributor_stats_and_monthly_trends():
     assert alice_row["total_prs"] == 2
     assert alice_row["merge_rate_pct"] == 50.0
     assert len(summary["monthly_trends"]) == 2
+
+
+def test_language_analyzer_empty_portfolio_and_per_repo_shares():
+    res_empty = analyze_languages([], {})
+    assert res_empty["total_bytes"] == 0
+    assert res_empty["top_language"] is None
+
+    res = analyze_languages(
+        [{"name": "app", "language": "Python"}],
+        {"app": {"languages": {"Python": 750, "HTML": 250}}},
+    )
+    assert round(res["per_repo"]["share_pct"].sum(), 1) == 100.0
