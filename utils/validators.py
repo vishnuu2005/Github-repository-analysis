@@ -113,3 +113,10 @@ def sanitize_filename(name: str, replacement: str = "_") -> str:
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', replacement, str(name or "").strip())
     cleaned = cleaned.strip(". ")
     return cleaned or "report"
+
+
+def clamp_int(value: int, min_val: int, max_val: int) -> int:
+    """Clamp an integer value to the inclusive [min_val, max_val] range."""
+    if min_val > max_val:
+        raise ValueError("min_val cannot exceed max_val")
+    return max(min_val, min(int(value), max_val))
