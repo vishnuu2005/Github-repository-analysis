@@ -63,3 +63,21 @@ def test_github_api_error_masks_tokens():
     err = GitHubAPIError("Failed with Bearer ghp_SecretToken1234567890", status_code=500)
     assert "ghp_SecretToken1234567890" not in str(err)
     assert "REDACTED" in str(err)
+
+
+def test_remaining_client_endpoints_validate_inputs(temp_cache):
+    import pytest
+
+    from services.github_api import GitHubClient
+
+    client = GitHubClient(token=None, cache=temp_cache)
+    with pytest.raises(ValueError):
+        client.get_user_repos("../bad")
+    with pytest.raises(ValueError):
+        client.get_repo_pulls("octocat", "..")
+    with pytest.raises(ValueError):
+        client.get_repo_issues("octocat", "..")
+    with pytest.raises(ValueError):
+        client.get_repo_contributors("octocat", "..")
+    with pytest.raises(ValueError):
+        client.get_repo_health_signals("octocat", "..")
