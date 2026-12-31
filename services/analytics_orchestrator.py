@@ -212,4 +212,8 @@ def run_full_analysis(
         "rate_limit": rate_limit,
         "is_authenticated": client.is_authenticated,
         "authenticated_login": auth_info.get("login"),
+        "api_stats": {
+            "api_requests_made": client.api_requests_made,
+            "cache_hits": client.cache_hits,
+        },
     }

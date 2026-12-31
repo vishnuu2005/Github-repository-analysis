@@ -149,6 +149,9 @@ class GitHubClient:
         self.rate_limit = RateLimitInfo(authenticated=bool(self._token))
         self._concurrency_sem = threading.Semaphore(self.config.max_workers)
         self._verified_user: dict[str, Any] | None = None
+        self.api_requests_made: int = 0
+        self.cache_hits: int = 0
+        self._stats_lock = threading.Lock()
 
     @property
     def is_authenticated(self) -> bool:
@@ -213,6 +216,8 @@ class GitHubClient:
         last_exc: Exception | None = None
         for attempt in range(self.config.max_retries + 1):
             try:
+                with self._stats_lock:
+                    self.api_requests_made += 1
                 with self._concurrency_sem:
                     resp = self.session.request(
                         method=method,
@@ -327,6 +332,8 @@ class GitHubClient:
         if use_cache:
             cached = self.cache.get(cache_namespace, cache_id)
             if cached is not None and cached.get("status") in (200, 204, 404, 409):
+                with self._stats_lock:
+                    self.cache_hits += 1
                 return cached["data"], cached["status"]
 
         resp = self._request("GET", url, params=params)
@@ -369,6 +376,8 @@ class GitHubClient:
         if use_cache:
             cached = self.cache.get(cache_namespace, cache_id)
             if cached is not None and cached.get("available", False) and not cached.get("error"):
+                with self._stats_lock:
+                    self.cache_hits += 1
                 return PaginatedResult(**cached)
 
         items: list[dict[str, Any]] = []
