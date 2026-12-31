@@ -147,6 +147,13 @@ def test_language_analysis():
     assert res["top_language"] in {"TypeScript", "Python"}
 
 
+def test_language_analysis_distinguishes_empty_dict_from_unavailable():
+    repos = [{"name": "docs-only", "language": None}, {"name": "no-access", "language": "Python"}]
+    details = {"docs-only": {"languages": {}}, "no-access": {"languages": None}}
+    res = analyze_languages(repos, details)
+    assert res["unavailable_repos"] == ["no-access"]
+
+
 def test_repository_health_scoring_and_unavailable():
     repo = {
         "name": "healthy-repo",
