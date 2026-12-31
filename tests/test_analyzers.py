@@ -259,6 +259,24 @@ def test_language_analysis_distinguishes_empty_dict_from_unavailable():
     assert res["unavailable_repos"] == ["no-access"]
 
 
+def test_orchestrator_returns_issue_and_adoption_fields(monkeypatch, temp_cache):
+    from services.analytics_orchestrator import run_full_analysis
+
+    monkeypatch.setattr("services.analytics_orchestrator.SQLiteCache", lambda: temp_cache)
+    monkeypatch.setattr("services.github_api.GitHubClient.verify_authentication", lambda self, use_cache=True: {"authenticated": False, "login": None})
+    monkeypatch.setattr("services.github_api.GitHubClient.get_user_profile", lambda self, u, use_cache=True: {"login": u, "public_repos": 1, "followers": 0, "following": 0})
+    monkeypatch.setattr("services.github_api.GitHubClient.get_user_repos", lambda self, u, include_forks=True, max_pages=5, use_cache=True: PaginatedResult(items=[{"name": "r1", "size": 0, "stargazers_count": 1, "forks_count": 0}], available=True))
+    monkeypatch.setattr("services.github_api.GitHubClient.get_public_events", lambda self, u, max_pages=2, use_cache=True: PaginatedResult(items=[], available=True))
+    monkeypatch.setattr("services.github_api.GitHubClient.get_user_orgs", lambda self, u, use_cache=True: PaginatedResult(items=[], available=True))
+    monkeypatch.setattr("services.github_api.GitHubClient.fetch_contribution_calendar", lambda self, u, use_cache=True: {"available": False, "days": []})
+    monkeypatch.setattr("services.github_api.GitHubClient.get_rate_limit", lambda self, use_cache=False: type("RL", (), {"to_dict": lambda s: {}})())
+
+    bundle = run_full_analysis("octocat", use_cache=False)
+    assert "issue_summary" in bundle
+    assert "portfolio_adoption" in bundle
+    assert "orgs" in bundle
+
+
 def test_compute_portfolio_adoption():
     from services.health_analyzer import compute_portfolio_adoption
 

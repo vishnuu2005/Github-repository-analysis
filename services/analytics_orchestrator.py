@@ -11,7 +11,8 @@ import pandas as pd
 from database.cache import SQLiteCache
 from services.commit_analyzer import build_commit_dataframe, summarize_commits
 from services.github_api import GitHubClient, PaginatedResult
-from services.health_analyzer import assess_repository_health
+from services.health_analyzer import assess_repository_health, compute_portfolio_adoption
+from services.issue_analyzer import build_issue_dataframe, summarize_issues
 from services.language_analyzer import analyze_languages
 from services.pr_analyzer import build_pr_dataframe, summarize_prs
 from utils.validators import parse_iso_datetime
@@ -146,6 +147,7 @@ def run_full_analysis(
     )
 
     events_res = client.get_public_events(profile["login"], max_pages=2, use_cache=use_cache)
+    orgs_res = client.get_user_orgs(profile["login"], use_cache=use_cache)
     contrib_calendar = client.fetch_contribution_calendar(profile["login"], use_cache=use_cache)
 
     commit_df, commit_meta = build_commit_dataframe(repo_details)
@@ -153,6 +155,9 @@ def run_full_analysis(
 
     pr_df, pr_meta = build_pr_dataframe(repo_details)
     pr_summary = summarize_prs(pr_df)
+
+    issue_df, issue_meta = build_issue_dataframe(repo_details)
+    issue_summary = summarize_issues(issue_df)
 
     language_analytics = analyze_languages(repos_to_analyze, repo_details)
 
@@ -206,6 +211,12 @@ def run_full_analysis(
         "pr_summary": pr_summary,
         "language_analytics": language_analytics,
         "health_results": health_results,
+        "portfolio_adoption": compute_portfolio_adoption(health_results),
+        "issue_df": issue_df,
+        "issue_meta": issue_meta,
+        "issue_summary": issue_summary,
+        "orgs": orgs_res.items,
+        "history_delta": cache.get_user_history_delta(profile["login"]),
         "events": events_res.items,
         "contrib_calendar": contrib_calendar,
         "total_stars_all": total_stars_all,
