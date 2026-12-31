@@ -75,3 +75,10 @@ def parse_iso_datetime(value: str | None) -> datetime | None:
         return dt.astimezone(timezone.utc)
     except ValueError:
         return None
+
+
+def sanitize_filename(name: str, replacement: str = "_") -> str:
+    """Sanitize a string for safe use as a cross-platform filename."""
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', replacement, str(name or "").strip())
+    cleaned = cleaned.strip(". ")
+    return cleaned or "report"
