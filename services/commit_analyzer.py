@@ -228,3 +228,11 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             else pd.DataFrame(columns=["commit_type", "commits"])
         ),
     }
+
+
+def compute_avg_message_length(df: pd.DataFrame) -> float | None:
+    """Return the average character length of commit subject lines."""
+    if df.empty or "message" not in df.columns:
+        return None
+    lengths = df["message"].fillna("").astype(str).str.len()
+    return round(float(lengths.mean()), 1)
