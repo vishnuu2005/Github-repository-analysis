@@ -29,9 +29,23 @@ def _sanitize_dataframe_for_export(df: pd.DataFrame) -> pd.DataFrame:
     return clean
 
 
+_UNICODE_ASCII_MAP = str.maketrans(
+    {
+        "\u2014": "-",
+        "\u2013": "-",
+        "\u2022": "*",
+        "\u2192": "->",
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+    }
+)
+
+
 def _safe_text(text: Any) -> str:
-    """Sanitize text for Latin-1 FPDF built-in fonts."""
-    s = str(text if text is not None else "")
+    """Normalize common Unicode punctuation and encode safely for Latin-1 PDF fonts."""
+    s = str(text if text is not None else "").translate(_UNICODE_ASCII_MAP)
     return s.encode("latin-1", errors="replace").decode("latin-1")
 
 

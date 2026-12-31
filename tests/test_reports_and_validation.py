@@ -51,6 +51,12 @@ def test_secret_redaction():
     assert "REDACTED" in redacted
 
 
+def test_pdf_safe_text_normalizes_unicode_punctuation():
+    from services.report_generator import _safe_text
+
+    assert _safe_text("RepoPulse — Analytics → Ready") == "RepoPulse - Analytics -> Ready"
+
+
 def test_report_generation_all_formats():
     repo_df = pd.DataFrame(
         [
