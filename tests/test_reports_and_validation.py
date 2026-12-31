@@ -110,3 +110,20 @@ def test_report_generation_all_formats():
 
     md_bytes = generate_markdown_report(bundle)
     assert b"# RepoPulse Analytics Report - @vishnuu2005" in md_bytes
+
+
+def test_report_generators_handle_empty_bundle():
+    empty_bundle = {
+        "profile": {"login": "emptyuser"},
+        "repo_df": pd.DataFrame(),
+        "language_analytics": {"summary": pd.DataFrame()},
+        "health_results": [],
+        "commit_summary": {"total_commits": 0},
+        "pr_summary": {"total_prs": 0, "merge_rate_pct": None},
+        "date_range_label": "Complete accessible history",
+    }
+    assert b"repo,description" in generate_csv_report(empty_bundle["repo_df"])
+    assert json.loads(generate_json_report(empty_bundle).decode("utf-8"))["summary_metrics"]["analyzed_repos"] == 0
+    assert generate_excel_report(empty_bundle)[:2] == b"PK"
+    assert generate_pdf_report(empty_bundle).startswith(b"%PDF")
+    assert b"@emptyuser" in generate_markdown_report(empty_bundle)
