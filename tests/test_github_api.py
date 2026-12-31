@@ -177,6 +177,12 @@ def test_api_request_and_cache_hit_counters(temp_cache):
     assert client.cache_hits == 1
 
 
+def test_default_session_configures_http_pool_adapter(temp_cache):
+    client = GitHubClient(token=None, cache=temp_cache)
+    adapter = client.session.get_adapter("https://api.github.com")
+    assert adapter._pool_maxsize == 10
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})
