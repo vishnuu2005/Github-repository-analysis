@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 _GITHUB_USERNAME_RE = re.compile(r"^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$")
 _GITHUB_REPO_RE = re.compile(r"^[a-zA-Z0-9._-]{1,100}$")
@@ -53,10 +53,13 @@ def validate_date_range(start_date: date | None, end_date: date | None) -> tuple
 
 
 def parse_iso_datetime(value: str | None) -> datetime | None:
-    """Safely parse an ISO-8601 timestamp from the GitHub API."""
+    """Safely parse an ISO-8601 timestamp and ensure UTC awareness."""
     if not value or not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
     except ValueError:
         return None
