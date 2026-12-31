@@ -135,6 +135,28 @@ def test_pr_handles_null_user_and_clock_skew():
     assert df.iloc[0]["time_to_merge_hours"] == 0.0
 
 
+def test_pr_merge_rate_none_when_all_open():
+    repo_details = {
+        "demo": {
+            "pulls": PaginatedResult(
+                items=[
+                    {
+                        "number": 1,
+                        "title": "Only Open",
+                        "state": "open",
+                        "created_at": "2026-01-01T00:00:00Z",
+                        "user": {"login": "alice"},
+                    }
+                ],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_pr_dataframe(repo_details)
+    summary = summarize_prs(df)
+    assert summary["merge_rate_pct"] is None
+
+
 def test_language_analysis():
     repos = [{"name": "r1", "language": "Python"}, {"name": "r2", "language": "TypeScript"}]
     details = {
