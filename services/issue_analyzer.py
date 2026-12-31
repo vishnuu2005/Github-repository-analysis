@@ -97,3 +97,11 @@ def compute_issue_label_counts(df: pd.DataFrame, top_n: int = 10) -> pd.DataFram
         return pd.DataFrame(columns=["label", "count"])
     out = pd.DataFrame([{"label": k, "count": v} for k, v in counts.items()])
     return out.sort_values(["count", "label"], ascending=[False, True]).head(top_n).reset_index(drop=True)
+
+
+def compute_median_issue_close_hours(df: pd.DataFrame) -> float | None:
+    """Return median time-to-close in hours for closed issues."""
+    if df.empty or "time_to_close_hours" not in df.columns:
+        return None
+    vals = df["time_to_close_hours"].dropna()
+    return round(float(vals.median()), 2) if not vals.empty else None
