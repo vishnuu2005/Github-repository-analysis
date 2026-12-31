@@ -121,6 +121,25 @@ def chart_pr_merge_histogram(pr_df: pd.DataFrame, template: str) -> go.Figure:
     return _apply_layout(fig, template, "Pull Request Time-to-Merge Distribution", height=320)
 
 
+def chart_comparison_radar(comp_df: pd.DataFrame, metrics: list[str], template: str) -> go.Figure:
+    fig = go.Figure()
+    for _, row in comp_df.iterrows():
+        vals = []
+        for m in metrics:
+            col_max = max(float(comp_df[m].max()), 1.0)
+            vals.append(round((float(row[m]) / col_max) * 100.0, 1))
+        fig.add_trace(
+            go.Scatterpolar(
+                r=vals + [vals[0]],
+                theta=metrics + [metrics[0]],
+                fill="toself",
+                name=str(row["repo"]),
+            )
+        )
+    fig.update_layout(polar=dict(radialaxis=dict(visible=True, range=[0, 100])))
+    return _apply_layout(fig, template, "Normalized Multi-Metric Radar (0-100%)", height=420)
+
+
 def chart_comparison_grouped(comp_df: pd.DataFrame, metrics: list[str], template: str) -> go.Figure:
     melted = comp_df.melt(id_vars="repo", value_vars=metrics, var_name="metric", value_name="value")
     fig = px.bar(melted, x="repo", y="value", color="metric", barmode="group")
