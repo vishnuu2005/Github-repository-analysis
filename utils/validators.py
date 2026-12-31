@@ -45,6 +45,18 @@ def validate_repo_name(repo_name: str) -> tuple[bool, str]:
     return True, cleaned
 
 
+def format_size_kb(size_kb: int | float | None) -> str:
+    """Format repository size in KB into a human-readable KB/MB/GB string."""
+    if size_kb is None or size_kb < 0:
+        return "N/A"
+    val = float(size_kb)
+    if val < 1024:
+        return f"{int(val)} KB"
+    if val < 1024 * 1024:
+        return f"{val / 1024:.1f} MB"
+    return f"{val / (1024 * 1024):.2f} GB"
+
+
 def validate_date_range(start_date: date | None, end_date: date | None) -> tuple[bool, str]:
     """Validate that start_date is not after end_date."""
     if start_date and end_date and start_date > end_date:
