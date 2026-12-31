@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from components.charts import chart_horizontal_bar, chart_language_donut
+from components.charts import chart_horizontal_bar, chart_language_donut, chart_language_treemap
 from components.metrics import get_plotly_template, kpi_card, require_analysis_data
 
 st.title("Language Analytics")
@@ -32,8 +32,12 @@ with c3:
     kpi_card("Total Code Bytes", f"{lang_data['total_bytes']:,}")
 
 col1, col2 = st.columns(2)
+view_mode = st.radio("Distribution View", ["Donut Chart", "Treemap"], horizontal=True)
 with col1:
-    st.plotly_chart(chart_language_donut(summary_df, template), width="stretch")
+    if view_mode == "Treemap":
+        st.plotly_chart(chart_language_treemap(summary_df, template), width="stretch")
+    else:
+        st.plotly_chart(chart_language_donut(summary_df, template), width="stretch")
 with col2:
     st.plotly_chart(
         chart_horizontal_bar(
