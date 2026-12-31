@@ -219,6 +219,27 @@ def test_format_repo_row_includes_topics_and_archived():
     assert row["topics"] == "python, analytics"
 
 
+def test_issue_analyzer_resolution_and_close_time():
+    from services.issue_analyzer import build_issue_dataframe, summarize_issues
+
+    details = {
+        "demo": {
+            "issues": PaginatedResult(
+                items=[
+                    {"number": 1, "state": "closed", "created_at": "2026-01-01T00:00:00Z", "closed_at": "2026-01-01T06:00:00Z", "labels": [{"name": "bug"}]},
+                    {"number": 2, "state": "open", "created_at": "2026-01-02T00:00:00Z", "labels": []},
+                ],
+                available=True,
+            )
+        }
+    }
+    df, _ = build_issue_dataframe(details)
+    summary = summarize_issues(df)
+    assert summary["total_issues"] == 2
+    assert summary["resolution_rate_pct"] == 50.0
+    assert summary["avg_time_to_close_hours"] == 6.0
+
+
 def test_language_analysis():
     repos = [{"name": "r1", "language": "Python"}, {"name": "r2", "language": "TypeScript"}]
     details = {
