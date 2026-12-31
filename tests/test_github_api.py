@@ -183,6 +183,13 @@ def test_default_session_configures_http_pool_adapter(temp_cache):
     assert adapter._pool_maxsize == 10
 
 
+def test_parse_retry_after_supports_int_and_http_date():
+    assert GitHubClient._parse_retry_after("7", 0) == 7.0
+    assert GitHubClient._parse_retry_after("999", 0) == 15.0
+    assert GitHubClient._parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT", 0) == 1.0
+    assert GitHubClient._parse_retry_after(None, 2) == 8.0
+
+
 def test_cache_purges_stale_error_payloads(temp_cache):
     temp_cache.set("rest", "bad_entry", {"data": {"message": "rate limit"}, "status": 403})
     temp_cache.set("rest", "good_entry", {"data": {"login": "octocat"}, "status": 200})
