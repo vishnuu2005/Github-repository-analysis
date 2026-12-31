@@ -343,3 +343,18 @@ def test_conditional_etag_304_reuses_cached_data(temp_cache):
     data2, status2, from_etag2 = client.get_with_etag("/users/octocat")
     assert (status1, from_etag1, data1["login"]) == (200, False, "octocat")
     assert (status2, from_etag2, data2["login"]) == (200, True, "octocat")
+
+
+def test_skip_fork_deep_details_saves_api_calls(temp_cache):
+    session = MagicMock()
+    session.request.return_value = _mock_response(200, json_data={"Python": 100})
+    client = GitHubClient(token=None, cache=temp_cache, session=session)
+    details = client.analyze_repositories_concurrently(
+        "octocat",
+        [{"name": "forked-lib", "size": 50, "fork": True}],
+        skip_fork_deep_details=True,
+        use_cache=False,
+    )
+    assert session.request.call_count == 1
+    assert details["forked-lib"]["languages"] == {"Python": 100}
+    assert details["forked-lib"]["commits"].available is False

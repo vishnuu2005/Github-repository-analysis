@@ -858,6 +858,7 @@ class GitHubClient:
         until_iso: str | None = None,
         max_pages_per_repo: int = 2,
         include_deep_details: bool = True,
+        skip_fork_deep_details: bool = False,
         use_cache: bool = True,
     ) -> dict[str, dict[str, Any]]:
         """Fetch repository metrics concurrently with controlled concurrency."""
@@ -876,7 +877,7 @@ class GitHubClient:
                     "health_signals": {"available": True, "has_readme": False, "has_tests": False, "has_ci": False},
                 }
             languages = self.get_repo_languages(repo_owner, name, use_cache=use_cache)
-            if not include_deep_details:
+            if not include_deep_details or (skip_fork_deep_details and repo_obj.get("fork")):
                 return name, {
                     "languages": languages,
                     "commits": PaginatedResult(items=[], available=False, error="Lazy-loaded on demand"),
