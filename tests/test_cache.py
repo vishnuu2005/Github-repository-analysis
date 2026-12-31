@@ -45,3 +45,9 @@ def test_sqlite_cache_purge_clear_and_history_limit(temp_cache):
 
     cleared = temp_cache.clear_all()
     assert cleared == 1
+
+
+def test_sqlite_cache_busy_timeout_configured(temp_cache):
+    with temp_cache._connect() as conn:
+        timeout_ms = conn.execute("PRAGMA busy_timeout").fetchone()[0]
+    assert int(timeout_ms) >= 5000
