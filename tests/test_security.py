@@ -21,3 +21,15 @@ def test_redact_secrets_covers_basic_and_query_tokens():
     assert "dXNlcjpwYXNz" not in redacted
     assert "ghs_AbCdEf1234567890" not in redacted
     assert "REDACTED" in redacted
+
+
+def test_github_client_rejects_path_traversal(temp_cache):
+    import pytest
+
+    from services.github_api import GitHubClient
+
+    client = GitHubClient(token=None, cache=temp_cache)
+    with pytest.raises(ValueError):
+        client.get_user_profile("../etc")
+    with pytest.raises(ValueError):
+        client.get_repo_commits("octocat", "..")
