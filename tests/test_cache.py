@@ -26,3 +26,22 @@ def test_sqlite_cache_user_history_delta(temp_cache):
     assert delta["repo_delta"] == 4
     assert delta["star_delta"] == 5
     assert delta["health_delta"] == 8.5
+
+
+def test_sqlite_cache_purge_clear_and_history_limit(temp_cache):
+    temp_cache.set("rest", "k1", {"v": 1}, ttl_seconds=3600)
+    temp_cache.set("rest", "k2", {"v": 2}, ttl_seconds=1)
+    time.sleep(1.1)
+    removed = temp_cache.purge_expired()
+    assert removed >= 1
+    stats = temp_cache.get_stats()
+    assert stats["active_entries"] == 1
+
+    temp_cache.record_analysis("u1", 1, 2, 3, 80.0)
+    temp_cache.record_analysis("u2", 4, 5, 6, 90.0)
+    hist = temp_cache.get_recent_history(limit=1)
+    assert len(hist) == 1
+    assert hist[0]["username"] == "u2"
+
+    cleared = temp_cache.clear_all()
+    assert cleared == 1
