@@ -228,3 +228,11 @@ def summarize_commits(df: pd.DataFrame) -> dict[str, Any]:
             else pd.DataFrame(columns=["commit_type", "commits"])
         ),
     }
+
+
+def compute_weekend_commit_ratio(df: pd.DataFrame) -> float | None:
+    """Return the percentage of commits made on Saturday or Sunday."""
+    if df.empty or "weekday_num" not in df.columns:
+        return None
+    weekend = int(df["weekday_num"].isin([5, 6]).sum())
+    return round((weekend / len(df)) * 100.0, 1)
